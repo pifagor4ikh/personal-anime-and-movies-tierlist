@@ -211,7 +211,7 @@ function draw(g) {
     const b = document.createElement('button')
     b.className = 'card'
     b.draggable = true
-    b.title = a.name + ' · ' + a.type
+    b.title = a.name + ' · ' + a.type + ' · ПКМ — удалить'
     b.dataset.id = a.id
     b.style.setProperty(
       '--bg',
@@ -230,6 +230,11 @@ function draw(g) {
     b.append(art, caption)
     lane.append(b)
     b.onclick = () => edit(g, a)
+    b.oncontextmenu = (e) => {
+      if (e.pointerType === 'touch' || e.button !== 2 || drag) return
+      e.preventDefault()
+      change(a)
+    }
     b.ondragstart = (e) => {
       drag = a
       e.dataTransfer.setData('text/plain', a.id)
@@ -315,7 +320,35 @@ addEventListener('resize', () => {
     previous = limit()
   }
 })
-async function change(old, a, pic, before) {
+const undoTimers = new Map()
+function clearUndos() {
+  for (const timeout of undoTimers.values()) clearTimeout(timeout)
+  undoTimers.clear()
+  $('undos').replaceChildren()
+}
+function offerUndo(card, poster) {
+  const toast = document.createElement('div')
+  const label = document.createElement('span')
+  label.textContent = 'Удалено · ' + card.name
+  const undo = document.createElement('button')
+  undo.className = 'primary'
+  undo.textContent = 'Вернуть'
+  toast.append(label, undo)
+  $('undos').prepend(toast)
+  function dismiss() {
+    clearTimeout(undoTimers.get(toast))
+    undoTimers.delete(toast)
+    toast.remove()
+  }
+  undo.onclick = () => {
+    if (busy || !ready || !undoTimers.has(toast)) return
+    dismiss()
+    if (items.some((x) => x.id === card.id)) return
+    change(null, card, poster, undefined, true)
+  }
+  undoTimers.set(toast, setTimeout(dismiss, 5000))
+}
+async function change(old, a, pic, before, restoring = false) {
   if (busy || !ready) return
   if (cloud && old && !items.includes(old)) {
     const current = items.find((x) => x.id === old.id)
@@ -336,7 +369,10 @@ async function change(old, a, pic, before) {
   const reposition = a && (!old || before !== undefined || a.grade !== old.grade)
   let idx = items.length,
     rebalance = false
-  if (reposition) {
+  if (restoring) {
+    idx = items.findIndex((x) => x.pos >= a.pos)
+    if (idx < 0) idx = items.length
+  } else if (reposition) {
     if (before) idx = items.findIndex((x) => x.id === before)
     const left = items[idx - 1]?.pos ?? 0,
       right = items[idx]?.pos ?? left + 2048
@@ -347,11 +383,17 @@ async function change(old, a, pic, before) {
     }
   } else if (a) a.pos = old.pos
   try {
+    if (!a && old.size) {
+      pic = await getPic(old.id)
+      if (driver !== cloud) return
+      if (!pic) throw Error('poster')
+    }
     if (cloud) {
       await driver.change({ old, a, pic, rebalance })
       if (driver !== cloud) return
       $('editor').close()
       cloud.paint(a?.id)
+      if (!a && ready) offerUndo(old, pic)
       return
     }
     await withGuestLock(() =>
@@ -388,6 +430,8 @@ async function change(old, a, pic, before) {
     else notify(msg)
     return
   }
+  if (driver !== cloud) return
+  if (!a) offerUndo(old, pic)
   if (rebalance) items.forEach((x, i) => (x.pos = (i + 1) * 1024))
   if (old) {
     const i = items.indexOf(old)
