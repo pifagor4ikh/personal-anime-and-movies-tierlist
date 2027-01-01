@@ -58,7 +58,7 @@ function dropCard(target) {
   if (grade && id !== card.id) change(card, { ...card, grade }, undefined, id || null)
 }
 for (const zone of document.querySelectorAll('.trash')) {
-  zone.innerHTML = icon('close')
+  zone.innerHTML = icon('close') + '<span>Удалить</span>'
   zone.ondragover = (e) => {
     if (!drag) return
     e.preventDefault()
@@ -88,6 +88,10 @@ function scrollTouch() {
 }
 function bindGestures(button, card) {
   let lastTouch = -Infinity
+  button.onmousedown = (e) => {
+    if (e.button === 0 && !busy && ready && !press && !e.sourceCapabilities?.firesTouchEvents)
+      $('edges').hidden = false
+  }
   button.oncontextmenu = (e) => {
     e.preventDefault()
     if (e.pointerType === 'touch' || performance.now() - lastTouch < 800 || e.button !== 2 || drag)
@@ -163,6 +167,9 @@ function bindGestures(button, card) {
   )
   button.ontouchcancel = cancelGesture
 }
+window.addEventListener('mouseup', () => {
+  if (!drag && !press) $('edges').hidden = true
+})
 window.addEventListener('blur', cancelGesture)
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && (press || drag)) cancelGesture()

@@ -13,7 +13,12 @@ async function connect() {
   ])
   const app = initializeApp(config)
   const auth = api.getAuth(app)
-  await api.setPersistence(auth, api.browserSessionPersistence)
+  try {
+    await api.setPersistence(auth, api.browserLocalPersistence)
+  } catch {
+    // Keep Firebase's available storage if local storage is blocked.
+    el('loginNote').textContent = 'Браузер ограничил хранение данных. При следующем посещении может понадобиться вход.'
+  }
   async function run(control, action) {
     control.disabled = true
     el('accountError').textContent = ''
