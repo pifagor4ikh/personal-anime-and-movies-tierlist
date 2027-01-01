@@ -1,5 +1,7 @@
 ﻿import {getDatabase, ref, get, update, onValue} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
 
+import {profile} from './profile.js'
+
 const ui = window.tierApp
 const el = id => document.getElementById(id)
 let current, generation = 0
@@ -63,6 +65,7 @@ export async function switchList(app, user) {
     }
   }
   current = driver
+  stops.push(profile(db, user.uid))
   ui.mount(driver)
   status()
   stops.push(onValue(ref(db,'.info/connected'), s => {online = s.val()===true; status()}))
