@@ -21,6 +21,8 @@ a{color:#d2c2ff}
 button:disabled{opacity:.45;cursor:default}
 #usage{margin-bottom:9px;color:#c5cad6}
 @media(max-width:600px){.tabs button{flex:auto;font-size:12px;padding:9px 2px}.tabs{gap:1px}.nav{gap:4px}.nav button{padding:3px 7px}.nav input{width:50px}.count{font-size:11px}}
+@media(max-width:950px){.bar{flex-wrap:wrap}.tabs{width:100%}.tabs button{flex:1}.search{flex:1;min-width:0}.search input{width:100%}}
+@media(max-width:600px){.tabs button{flex-direction:column;gap:2px;padding:6px 1px}.tabs small{font-size:11px}}
 </style>
 <header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Кадр</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button></header>
 <main><section class="hero">
@@ -42,17 +44,18 @@ button:disabled{opacity:.45;cursor:default}
 <div id="board"></div><footer><div id="usage" title="Оценка размера названий, идентификаторов и изображений без служебных данных браузера"></div>Перетащи карточку в другой тир или нажми на неё, чтобы изменить оценку</footer></main>
 <dialog id="editor"><form id="form"><div class="line"><h2 id="heading"></h2><button class="close" type="button" aria-label="Закрыть"></button></div>
 <label>Название<input id="nameField" required maxlength="120" placeholder="Например, Атака титанов" autofocus></label>
+<div class="line"><label>Тип<select id="kind"><option>Сериал</option><option>Аниме</option><option>Фильм</option></select></label><label>Тир<select id="tier"></select></label></div>
 <button type="button" id="find">Найти постер</button>
 <div id="hint" role="status"></div><div id="results"></div>
-<div class="source">По кнопке название отправляется в <a href="https://www.tvmaze.com/" target="_blank" rel="noopener noreferrer">TVmaze</a>. Для названий на кириллице также используются <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Викиданные</a> и <a href="https://ru.wikipedia.org/" target="_blank" rel="noopener noreferrer">Википедия</a>.</div>
-<div class="line"><label>Тип<select id="kind"><option>Сериал</option><option>Аниме</option></select></label><label>Тир<select id="tier"></select></label></div>
+<div class="source">Для фильмов поиск идёт в Википедии. Для сериалов и аниме название отправляется в <a href="https://www.tvmaze.com/" target="_blank" rel="noopener noreferrer">TVmaze</a>. Для названий сериалов и аниме на кириллице также используются <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Викиданные</a> и <a href="https://ru.wikipedia.org/" target="_blank" rel="noopener noreferrer">Википедия</a>.</div>
+
 <label>Постер (по желанию)<input type="file" id="poster" accept="image/*"></label>
 <div class="line" id="picture" hidden><img id="preview" alt="Постер"><button type="button" id="clearPic">Убрать постер</button></div>
 <p id="error" class="danger"></p><div class="line"><button class="danger" type="button" id="remove">Удалить</button><button class="primary" id="save">Сохранить</button></div></form></dialog>
 <dialog id="backup"><div class="line"><h2>Резервная копия</h2><button class="close" aria-label="Закрыть"></button></div><p>Список хранится в этом браузере. Перед переносом HTML или очисткой данных скачай копию вместе с постерами.</p><button id="download" class="primary">Скачать копию</button><button id="upload">Восстановить из файла</button><input hidden type="file" id="restore" accept=".json"><p id="issue" class="danger"></p></dialog>
 <div id="notice" role="status" hidden></div>
 <script>
-const $=id=>document.getElementById(id), grades=[['S','Шедевр','#ff898b'],['A','Отлично','#ffb67c'],['B','Хорошо','#ffdf83'],['C','Нормально','#9de5ae'],['D','Слабо','#8dc9ff'],['F','Провал','#c3a6fa']],types=['Все','Сериал','Аниме']
+const $=id=>document.getElementById(id), grades=[['S','Шедевр','#ff898b'],['A','Отлично','#ffb67c'],['B','Хорошо','#ffdf83'],['C','Нормально','#9de5ae'],['D','Слабо','#8dc9ff'],['F','Провал','#c3a6fa']],types=['Все','Сериал','Аниме','Фильм']
 const paths={plus:'M12 4v16M4 12h16',close:'M5 5l14 14M19 5L5 19',search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',backup:'M4 14v6h16v-6M12 3v12m-5-5 5 5 5-5',check:'M3 12l6 6L21 6'}
 function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
 for(let [id,k] of [['create','plus'],['searchBox','search'],['openBackup','backup']])$(id).insertAdjacentHTML('afterbegin',icon(k))
@@ -76,7 +79,7 @@ const bytes=p=>p?Math.floor((p.length-23)*.75)-(p.endsWith('==')?2:p.endsWith('=
 const fold=s=>s.toLowerCase().replaceAll('ё','е')
 function meta(a,pos){return {id:a.id,name:a.name,grade:a.grade,type:a.type,pos,size:bytes(a.photo),key:fold(a.name)}}
 const getPic=id=>request(db.transaction('pics').objectStore('pics').get(id))
-const pages={},views={},rows={},counts=[0,0,0],byGrade={}
+const pages={},views={},rows={},counts=types.map(()=>0),byGrade={}
 let total=0,searchTimer,query='',busy=false
 function measure(a,d){
  counts[0]+=d;counts[types.indexOf(a.type)]+=d
@@ -126,7 +129,7 @@ function draw(g){
  const add=document.createElement('button');add.className='add';add.title='Добавить в '+g;add.innerHTML=icon('plus');add.onclick=()=>edit(g);lane.append(add)
 }
 function build(){
- types.forEach((type,i)=>{const b=document.createElement('button');b.innerHTML=(i===1?'Сериалы':type)+'<small></small>';b.onclick=()=>{filter=i;render()};$('tabs').append(b)})
+ types.forEach((type,i)=>{const b=document.createElement('button');b.innerHTML=(i===1?'Сериалы':i===3?'Фильмы':type)+'<small></small>';b.onclick=()=>{filter=i;render()};$('tabs').append(b)})
  for(const [g,label,c] of grades){
  const row=document.createElement('section');row.className='row';row.style.setProperty('--c',c)
  row.innerHTML='<div class="grade"><b>'+g+'</b><span>'+label+'</span></div><div class="group"><div class="lane"></div><div class="nav"><button title="Назад">‹</button><input type="number" min="1" aria-label="Страница тира '+g+'"><span></span><button title="Вперёд">›</button></div></div><span class="count"></span>'
@@ -192,6 +195,7 @@ function resetSearch(){
  $('find').disabled=false
 }
 $('nameField').oninput=resetSearch
+$('kind').onchange=()=>{resetSearch();$('nameField').placeholder=$('kind').value==='Фильм'?'Например, Интерстеллар':'Например, Атака титанов'}
 $('nameField').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('find').click()}}
 $('editor').onclose=resetSearch
 $('find').onclick=async()=>{
@@ -213,10 +217,13 @@ $('find').onclick=async()=>{
  const url=show.image?.medium
  if(!url?.startsWith('https://static.tvmaze.com/')||seen.has(show.id)||seen.size>=12)continue
  seen.add(show.id)
+ offer(url,show.name+(show.premiered?' · '+show.premiered.slice(0,4):''),show.language==='Japanese'&&show.type==='Animation')
+ }
+ }
+ function offer(url,label,anime=false){
  const btn=document.createElement('button'),img=document.createElement('img')
  btn.type='button';img.alt='';img.referrerPolicy='no-referrer';img.src=url
- const anime=show.language==='Japanese'&&show.type==='Animation'
- btn.title=show.name+(show.premiered?' · '+show.premiered.slice(0,4):'')
+ btn.title=label
  btn.append(img,btn.title+(anime?' · Аниме':''))
  btn.onclick=()=>loadPhoto(async()=>{
  const r=await fetch(url,{signal:AbortSignal.timeout(12000),referrerPolicy:'no-referrer'})
@@ -225,6 +232,30 @@ $('find').onclick=async()=>{
  },()=>{if(anime&&!editing)$('kind').value='Аниме';resetSearch();hint.textContent='Постер выбран. Нажми «Сохранить».'})
  results.append(btn)
  hint.textContent='Выбери постер для «'+name+'»'
+ }
+ 
+ async function movies(){
+ const ru=/[а-яё]/i.test(name)
+ const q=name.replace(/^(фильм|movie)\s+/i,'').trim()
+ const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:q+(ru?' фильм':' film'),gsrlimit:16,prop:'pageimages|description',piprop:'original',pilicense:'any',format:'json',origin:'*'})
+ const data=await get('https://'+(ru?'ru':'en')+'.wikipedia.org/w/api.php?'+params,10500)
+ if(signal.aborted||data.error)return
+ success=true
+ const norm=t=>fold(t).replace(/[^a-zа-я0-9]+/g,' ').trim()
+ const words=norm(q).split(' ').filter(x=>x.length>2&&!/^\d{4}$/.test(x))
+ const pages=Object.values(data.query?.pages||{}).sort((a,b)=>a.index-b.index)
+ for(const x of pages){
+ const {width,height,source:url}=x.original||{}
+ if(!url?.startsWith('https://upload.wikimedia.org/')||width>=height||width*height>16000000||seen.has(url))continue
+ const info=x.title+' '+(x.description||'')
+ if(!/фильм|кинофильм|\bfilms?\b|\bmovie\b/i.test(info)||/^список |^list of |саундтрек|soundtrack|сериал|многосерийный|film festival|film director/i.test(info))continue
+ const title=norm(x.title)
+ if(!title.includes(norm(q))&&!(words.length&&words.some(w=>title.split(' ').includes(w)))&&x.index>1)continue
+ const year=info.match(/\b(?:18|19|20)\d{2}\b/)?.[0]
+ const label=x.title.replace(/\s*\([^)]*(?:фильм|film)[^)]*\)$/i,'')
+ seen.add(url)
+ offer(url,label+(year&&!label.includes(year)?' · '+year:''))
+ if(seen.size===8)break
  }
  }
  async function translated(){
@@ -243,7 +274,8 @@ $('find').onclick=async()=>{
  const titles=pages.map(x=>x.langlinks?.[0]?.['*']?.replace(/\s*\([^)]*\)$/,'')).filter(Boolean)
  if(titles.length&&titles[0]!==title)await lookup(titles[0])
  }
- await Promise.allSettled(/[а-яё]/i.test(name)?[translated(),lookup(name,true)]:[lookup(name)])
+ if($('kind').value==='Фильм')await movies().catch(()=>{})
+ else await Promise.allSettled(/[а-яё]/i.test(name)?[translated(),lookup(name,true)]:[lookup(name)])
  if(signal.aborted)return
  $('find').disabled=false
  if(!seen.size)hint.textContent=success?'Постеры не найдены. Попробуй английское название или загрузи файл.':'Поиск недоступен. Проверь интернет или попробуй позже.'
@@ -254,7 +286,7 @@ async function edit(g,a){
  if(busy)return
  try{original=a?.size?await getPic(a.id):''}catch{notify('Не удалось открыть карточку');return}
  job++;editing=a;$('form').reset();$('save').disabled=false;$('error').textContent='';$('heading').textContent=a?'Изменить карточку':'Добавить в тир-лист';$('remove').hidden=!a
- $('nameField').value=a?.name||'';$('kind').value=a?.type||types[filter||1];$('tier').value=g;showPic(original);$('editor').showModal()
+ $('nameField').value=a?.name||'';$('kind').value=a?.type||types[filter||1];$('tier').value=g;$('kind').onchange();showPic(original);$('editor').showModal()
 }
 $('clearPic').onclick=()=>{job++;$('save').disabled=false;showPic('');$('poster').value=''}
 $('poster').onchange=async e=>{
