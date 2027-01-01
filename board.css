@@ -821,22 +821,44 @@ button:disabled {
   align-content: center;
   gap: 8px;
   width: clamp(46px, 4vw, 66px);
-  background: #93273e;
-  color: #fff1f3;
-  border: 1px dashed currentColor;
-  box-shadow: 0 4px 20px #0007;
+  background: #302f43d9;
+  color: #d6cee9;
+  border: 1px dashed #cdbffa55;
+  border-left: none;
   border-radius: 0 18px 18px 0;
   left: 0;
+  transition: background-color .16s, color .16s, border-color .16s;
 }
 .trash + .trash {
   left: auto;
   right: 0;
+  border-left: 1px dashed #cdbffa55;
+  border-right: none;
   border-radius: 18px 0 0 18px;
 }
-.trash svg { width: 38px; height: 38px; pointer-events: none; }
-.trash span { writing-mode: vertical-rl; font-weight: 650; font-size: 14px; pointer-events: none; }
+.trash svg {
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #cebaff18;
+  pointer-events: none;
+  stroke-width: 1.65;
+}
+.trash span {
+  writing-mode: vertical-rl;
+  font-weight: 500;
+  font-size: 14px;
+  pointer-events: none;
+}
 .trash:first-child span { transform: rotate(180deg); }
-.trash.over { color: white; background: #c92f49; outline: none; }
+.trash.over {
+  color: #ffd1ce;
+  background: #623844eb;
+  border-color: #ffaea8a6;
+  outline: none;
+}
+.trash.over svg { background: #ffaea826; }
 #actionTitle { overflow-wrap: anywhere; }
 #actions > button { width: 100%; margin-top: 14px; min-height: 48px; }
 #moveGrades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
@@ -847,35 +869,27 @@ button:disabled {
   .trash {
     width: calc((100% - 1240px) * .46);
     height: calc(100% - 44px);
-    border: 2px dashed #fa6776;
-    border-left: none;
     border-radius: 0 28px 28px 0;
-    color: #ff7b88;
-    background: linear-gradient(90deg, #421e29, #251820);
-    gap: 18px;
+    background: #bca3ff09;
+    border-color: #bca3ff36;
+    color: #bab1cb;
+    gap: 12px;
   }
-  .trash + .trash {
-    border-left: 2px dashed #fa6776;
-    border-right: none;
-    border-radius: 28px 0 0 28px;
-    background: linear-gradient(270deg, #421e29, #251820);
-  }
+  .trash + .trash { border-radius: 28px 0 0 28px; }
   .trash.over {
-    border-style: solid;
-    background: #96263c;
-    color: white;
+    background: #ff94841c;
+    border-color: #ffb6ae80;
   }
   .trash svg {
-    width: min(80%, 340px);
+    width: clamp(40px, 2.6vw, 64px);
     height: auto;
-    stroke-width: 1;
-    max-height: 52vh;
+    padding: 9px;
   }
 }
 @media (min-width: 1500px) {
   .trash span, .trash:first-child span {
     writing-mode: horizontal-tb;
     transform: none;
-    font-size: clamp(17px, 1.15vw, 26px);
+    font-size: 16px;
   }
 }
