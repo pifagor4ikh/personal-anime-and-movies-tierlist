@@ -40,7 +40,7 @@ export async function switchList(app, user) {
   function paint(id) {
     if (turn !== generation) return
     ui.busy = false
-    if (!loaded) return status()
+    if (!loaded || failed) return status()
     const focus = cards.get(id)
     if (initial || pending.size > 256) {
       initial = false
@@ -63,7 +63,15 @@ export async function switchList(app, user) {
   }
   const driver = {
     status, paint,
-    dispose: () => stops.forEach(stop => stop()),
+    dispose() {
+      stops.splice(0).forEach(stop=>stop())
+      cards.clear()
+      pending.clear()
+      copy.onclick=null
+      copy.disabled=true
+      el('syncState').textContent=''
+      el('logout').disabled=false
+    },
     async picture(id) {
       const result = await get(path('pics/' + id))
       if (turn !== generation) throw Error()
@@ -88,13 +96,21 @@ export async function switchList(app, user) {
   status()
   stops.push(onValue(ref(db,'.info/connected'), s => {online = s.val()===true; status()}))
   const target=path('cards')
-  function denied() { failed=true; status() }
+  function denied() {
+    if (turn!==generation) return
+    failed=true
+    cards.clear()
+    pending.clear()
+    ui.mount(driver)
+    status()
+  }
   stops.push(onChildAdded(target,s=>queue(s),denied))
   stops.push(onChildChanged(target,s=>queue(s),denied))
   stops.push(onChildRemoved(target,s=>queue(s,true),denied))
   // Child events precede the value event for the same batch. Avoid
   // materializing all metadata on every change.
   stops.push(onValue(target, () => {
+    if(failed || turn!==generation)return
     loaded = true
     if (!ui.busy) paint()
   },denied))
@@ -114,11 +130,11 @@ export async function switchList(app, user) {
         if (turn!==generation || !online) throw Error()
         await update(ref(db,base),batch)
       }
-      el('accountError').textContent = 'Добавлено карточек — ' + list.length
+      if(turn===generation)el('accountError').textContent = 'Добавлено карточек — ' + list.length
     } catch {
-      el('accountError').textContent = 'Копирование прервалось. Повтори, чтобы добавить оставшиеся карточки.'
+      if(turn===generation)el('accountError').textContent = 'Копирование прервалось. Повтори, чтобы добавить оставшиеся карточки.'
     } finally {
-      el('logout').disabled = false
+      if(turn===generation)el('logout').disabled = false
       paint()
     }
   }

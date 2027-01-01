@@ -141,9 +141,8 @@ document.querySelectorAll('.close').forEach(b=>{b.innerHTML=icon('close');b.oncl
 for(let i=0;i<125;i++)$('stars').insertAdjacentHTML('beforeend','<circle cx="'+(450+i*97%670)+'" cy="'+(i*i*13%107)+'" r="'+(.35+i%7*.12)+'" opacity=".65"/>')
 for(let i=0;i<55;i++){let x=i<25?475+i*9:986+(i-25)*5,s=.23+(i*37%13)/18+Math.max(0,x-1050)/80; $('trees').insertAdjacentHTML('beforeend','<use href="#pine" transform="translate('+x+' '+((i<25?110+(x-480)*.31:135-(x-986)*.32)-s*54)+') scale('+s+')"/>')}
 grades.forEach(([g,label])=>$('tier').add(new Option(g+' · '+label,g)))
-let items=[],filter=0,editing,photo='',drag,db,timer,ready=false,version=0
+let items=[],filter=0,editing,photo='',drag,db,timer,ready=false
 function notify(t){clearTimeout(timer);$('notice').hidden=false;$('notice').textContent=t;timer=setTimeout(()=>$('notice').hidden=true,3200)}
-function failed(){ $('status').textContent='Не сохранено';$('status').style.color='#ff9999';notify('Не удалось сохранить. Скачай резервную копию.')}
 let cloud=null
 function saved(){if(cloud)return cloud.status(); $('status').style.color='';$('status').innerHTML=icon('check')+'Сохранено локально'}
 const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})
@@ -262,6 +261,7 @@ async function change(old,a,pic,before){
    return
   }
  }
+ const driver=cloud
  busy=true;$('status').textContent='Сохранение…'
  const reposition=a&&(!old||before!==undefined||a.grade!==old.grade)
  let idx=items.length,rebalance=false
@@ -273,7 +273,6 @@ async function change(old,a,pic,before){
  }else if(a)a.pos=old.pos
  try{
  if(cloud){
-  const driver=cloud
   await driver.change({old,a,pic,rebalance})
   if(driver!==cloud)return
   $('editor').close()
@@ -286,6 +285,7 @@ async function change(old,a,pic,before){
  else{cards.delete(old.id);pics.delete(old.id)}
  }))
  }catch(err){
+ if(driver!==cloud)return
  if(cloud){cloud.paint();const msg='Изменение не сохранено в облаке. Проверь подключение и повтори.';if($('editor').open)$('error').textContent=msg;else notify(msg);return}
  busy=false;$('status').textContent='Ошибка записи';const msg=err.message==='locked'?'Список меняется в другой вкладке. Повтори сохранение.':'Изменение не сохранено. Проверь свободное место.';if($('editor').open)$('error').textContent=msg;else notify(msg);return}
  if(rebalance)items.forEach((x,i)=>x.pos=(i+1)*1024)
@@ -314,6 +314,7 @@ let job=0,searchRequest
 $('find').insertAdjacentHTML('afterbegin',icon('search'))
 function resetSearch(){
  searchRequest?.abort()
+ searchRequest=null
  $('results').replaceChildren()
  $('hint').textContent=''
  $('find').disabled=false
@@ -327,7 +328,17 @@ $('correctKind').onclick=()=>{
 }
 $('kind').onchange=()=>{resetSearch();autoSearch=$('kind').value==='Без типа';$('autoHelp').hidden=!autoSearch;$('nameField').placeholder=$('kind').value==='Фильм'?'Например, Интерстеллар':'Например, Атака титанов'}
 $('nameField').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('find').click()}}
-$('editor').onclose=resetSearch
+function clearEditor(){
+ job++
+ editing=null
+ original=photo=''
+ $('form').reset()
+ $('preview').removeAttribute('src')
+ $('picture').hidden=$('correctKind').hidden=true
+ $('error').textContent=''
+ resetSearch()
+}
+$('editor').onclose=()=>{if(!$('editor').open)clearEditor()}
 $('find').onclick=async()=>{
  resetSearch()
  const name=$('nameField').value.trim(),hint=$('hint'),results=$('results')
@@ -429,8 +440,13 @@ $('find').onclick=async()=>{
 
 let original=''
 async function edit(g,a){
- if(busy)return
- try{original=a?.size?await getPic(a.id):''}catch{notify('Не удалось открыть карточку');return}
+ if(busy||!ready)return
+ const ticket=++job
+ try{
+  const loaded=a?.size?await getPic(a.id):''
+  if(ticket!==job)return
+  original=loaded
+ }catch{if(ticket===job)notify('Не удалось открыть карточку');return}
  $('keepDraft').hidden=true
  job++;editing=a;$('form').reset();$('save').disabled=false;$('error').textContent='';$('heading').textContent=a?'Изменить карточку':'Добавить в тир-лист';$('remove').hidden=!a
  $('kindField').hidden=!a
@@ -502,7 +518,20 @@ window.tierApp={
  mount(driver){
   cloud=driver
   ready=false
-  $('editor').close();$('backup').close()
+  clearTimeout(searchTimer)
+  clearTimeout(timer)
+  drag=null
+  $('notice').hidden=true
+  $('editor').close()
+  clearEditor()
+  $('backup').close()
+  $('comparison').close()
+  $('friendURL').value=''
+  $('pairs').replaceChildren()
+  $('score').textContent=''
+  $('issue').textContent=''
+  $('restore').value=''
+  $('status').textContent='Загрузка…'
   $('upload').hidden=!!driver
   $('backupHint').textContent=driver?'Копия содержит облачный список. Для восстановления файла выйди в гостевой режим.':'Список хранится в этом браузере.'
   $('mode').textContent=driver?'Облачный список · гостевые карточки остаются на устройстве.':'Гостевой список хранится в этом браузере.'
@@ -544,7 +573,6 @@ window.tierApp={
   for(const g of dirty)refresh(g,focus?.grade===g?focus:null)
  },
  get busy(){return busy},
- set busy(v){busy=v},
- notify
+ set busy(v){busy=v}
 }
 </script><script src="./backup.js"></script><script type="module" src="./account.js"></script></html>
