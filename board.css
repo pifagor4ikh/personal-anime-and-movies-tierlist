@@ -13,7 +13,7 @@ body {
 }
 main,
 header {
-  width: min(1120px, 93%);
+  width: min(1240px, 95%);
   margin: auto;
 }
 header,
@@ -792,3 +792,49 @@ button:disabled {
 #results button {
   width: 100%;
 }
+
+.card, .card * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.card.held {
+  outline: 2px solid #c1fa83;
+  opacity: .65;
+}
+.card.ghost {
+  position: fixed;
+  z-index: 31;
+  pointer-events: none;
+  opacity: .92;
+  transform: translate(-50%, -110%) rotate(-5deg);
+  box-shadow: 0 6px 25px #0009;
+}
+.trash {
+  position: fixed;
+  z-index: 30;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  height: clamp(86px, 20vh, 156px);
+  width: clamp(46px, 4vw, 66px);
+  background: #48232e;
+  color: #ffabb2;
+  border: 1px dashed currentColor;
+  box-shadow: 0 4px 20px #0007;
+  border-radius: 0 18px 18px 0;
+  left: 0;
+}
+.trash + .trash {
+  left: auto;
+  right: 0;
+  border-radius: 18px 0 0 18px;
+}
+.trash svg { width: 28px; height: 28px; pointer-events: none; }
+.trash.over { color: white; background: #c92f49; outline: none; }
+#actionTitle { overflow-wrap: anywhere; }
+#actions > button { width: 100%; margin-top: 14px; min-height: 48px; }
+#moveGrades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+#moveGrades button { color: #15151c; font-size: 19px; min-height: 50px; }
+#moveGrades button:disabled { opacity: .35; }

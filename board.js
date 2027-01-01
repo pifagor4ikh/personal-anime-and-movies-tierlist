@@ -230,20 +230,7 @@ function draw(g) {
     b.append(art, caption)
     lane.append(b)
     b.onclick = () => edit(g, a)
-    b.oncontextmenu = (e) => {
-      if (e.pointerType === 'touch' || e.button !== 2 || drag) return
-      e.preventDefault()
-      change(a)
-    }
-    b.ondragstart = (e) => {
-      drag = a
-      e.dataTransfer.setData('text/plain', a.id)
-      e.dataTransfer.effectAllowed = 'move'
-    }
-    b.ondragend = () => {
-      drag = null
-      clean()
-    }
+    bindGestures(b, a)
   }
   const add = document.createElement('button')
   add.className = 'add'
@@ -265,6 +252,7 @@ function build() {
   for (const [g, label, c] of grades) {
     const row = document.createElement('section')
     row.className = 'row'
+    row.dataset.grade = g
     row.style.setProperty('--c', c)
     row.innerHTML =
       '<div class="grade"><b>' +
@@ -300,12 +288,7 @@ function build() {
     }
     row.ondrop = (e) => {
       e.preventDefault()
-      clean()
-      if (!drag) return
-      const id = e.target.closest('.card')?.dataset.id,
-        a = drag
-      drag = null
-      if (id !== a.id) change(a, { ...a, grade: g }, undefined, id || null)
+      dropCard(e.target)
     }
     $('board').append(row)
   }
