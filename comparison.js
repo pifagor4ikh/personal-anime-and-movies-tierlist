@@ -52,6 +52,7 @@ export function setupCompare(app) {
     }
   }
   return user => {
+    input.value=''
     me = user?.uid
     clear()
     el('compare').hidden = false

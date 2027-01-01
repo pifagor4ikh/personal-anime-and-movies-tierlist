@@ -73,8 +73,9 @@ export function profile(db, uid) {
   async function copy(text) {
     try {
       await navigator.clipboard.writeText(text)
-      msg.textContent = 'Скопировано.'
+      if(active)msg.textContent = 'Скопировано.'
     } catch {
+      if(!active)return
       manual.hidden = false
       manual.value = text
       manual.select()
@@ -92,6 +93,7 @@ export function profile(db, uid) {
     copy(frame.outerHTML)
   }
   const stop = onValue(target, snap => {
+    if(!active)return
     const data = snap.val() || {}
     el('nickname').value = data.nickname || ''
     loaded=true
@@ -125,5 +127,20 @@ export function profile(db, uid) {
       if (active) save.disabled = false
     }
   }
-  return () => { active = false; badge.remove(); el('account').removeAttribute('aria-label'); stop(); form.reset(); link.hidden = true }
+  return () => {
+    active=false
+    request++
+    stop()
+    avatarPng=null
+    badge.remove()
+    el('account').removeAttribute('aria-label')
+    el('avatarPreview').removeAttribute('src')
+    gallery.replaceChildren()
+    link.removeAttribute('href')
+    link.hidden=manual.hidden=share.hidden=true
+    form.reset()
+    manual.value=file.value=info.textContent=msg.textContent=''
+    form.oninput=form.onsubmit=file.onchange=el('visible').onchange=null
+    for(const id of ['copyLink','copyEmbed','uploadAvatar'])el(id).onclick=null
+  }
 }
