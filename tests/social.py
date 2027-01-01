@@ -35,6 +35,15 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
   p.wait_for_function('window.testUser && !document.querySelector("main").inert && '+('document.querySelector("#status").textContent.includes("облаке")' if user else 'true'))
   return p
  a=page(uid)
+ for tab in a.locator('#tabs button').all():
+  tab.click()
+  for opener in ['#create','.row:nth-child(3) .add']:
+   a.click(opener)
+   assert a.locator('#kind').is_hidden() and a.input_value('#kind')=='Без типа'
+   assert a.input_value('#tier')==('S' if opener=='#create' else 'B')
+   a.click('#editor .close')
+ print('all tabs default to auto')
+ a.locator('#tabs button').first.click()
  # Use fixture responses, keeping the real search form and image pipeline.
  a.click('#create')
  assert a.input_value('#kind')=='Без типа' and a.locator('#kind').is_hidden()
