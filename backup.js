@@ -18,11 +18,11 @@ $('download').onclick = async () => {
       const batch = items.slice(i, i + 64),
         store = cloud ? null : db.transaction('pics').objectStore('pics')
       const lines = await Promise.all(
-        batch.map(async ({ name, grade, type, id, size }, j) => {
+        batch.map(async ({ name, grade, type, id, size, media }, j) => {
           const photo = !size
             ? ''
             : (cloud ? await cloud.picture(id) : await request(store.get(id))) || ''
-          return (i + j ? ',' : '') + JSON.stringify({ name, grade, type, photo }) + '\n'
+          return (i + j ? ',' : '') + JSON.stringify({ name, grade, type, photo, media }) + '\n'
         }),
       )
       parts.push(new Blob(lines))
@@ -141,11 +141,12 @@ async function restoreGuest(file) {
   }
   try {
     await write(['stage'], (stage) => stage.clear())
-    for await (const { name, type, grade, photo } of records(file)) {
+    for await (const { name, type, grade, photo, media } of records(file)) {
       if (
         typeof name !== 'string' ||
         !name.trim() ||
-        name.length > 120 ||
+        name.length > 512 ||
+        (media !== undefined && !validMedia(media)) ||
         ![...types.slice(1), 'Без типа'].includes(type) ||
         !grades.some((x) => x[0] === grade) ||
         typeof photo !== 'string' ||
@@ -153,7 +154,7 @@ async function restoreGuest(file) {
         (photo && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo))
       )
         throw Error()
-      const a = meta({ name, type, grade, photo, id: crypto.randomUUID() }, (list.length + 1) * 1024)
+      const a = meta({ name, type, grade, photo, media, id: crypto.randomUUID() }, (list.length + 1) * 1024)
       list.push(a)
       batch.push({ a, photo, token })
       batchSize += photo.length

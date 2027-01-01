@@ -140,6 +140,6 @@ export async function switchList(app, user) {
   }
 }
 
-function fields({name,type,grade,pos,size}) {
-  return {name,type,grade,pos,size}
+function fields({name,type,grade,pos,size,media}) {
+  return {name,type,grade,pos,size,...(media ? {media} : {})}
 }
