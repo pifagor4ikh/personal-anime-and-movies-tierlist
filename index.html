@@ -128,7 +128,8 @@ button:disabled{opacity:.45;cursor:default}
 
 <label>Постер (по желанию)<input type="file" id="poster" accept="image/*"></label>
 <div class="line" id="picture" hidden><img id="preview" alt="Постер"><button type="button" id="clearPic">Убрать постер</button></div>
-<p id="error" class="danger"></p><div class="line"><button class="danger" type="button" id="remove">Удалить</button><button class="primary" id="save">Сохранить</button></div></form></dialog>
+<p id="error" class="danger"></p>
+<button type="button" id="keepDraft" hidden>Сохранить отдельной карточкой</button><div class="line"><button class="danger" type="button" id="remove">Удалить</button><button class="primary" id="save">Сохранить</button></div></form></dialog>
 <dialog id="backup"><div class="line"><h2>Резервная копия</h2><button class="close" aria-label="Закрыть"></button></div><p><span id="backupHint">Список хранится в этом браузере.</span> Перед переносом HTML или очисткой данных скачай копию вместе с постерами.</p><button id="download" class="primary">Скачать копию</button><button id="upload">Восстановить из файла</button><input hidden type="file" id="restore" accept=".json"><p id="issue" class="danger"></p></dialog>
 <div id="notice" role="status" hidden></div>
 <script>
@@ -175,16 +176,32 @@ function stats(){
  $('usage').textContent='Карточки и постеры ≈ '+(total>=1048576?(total/1048576).toFixed(1)+' МБ':Math.ceil(total/1024)+' КБ')
  types.forEach((type,i)=>{const b=$('tabs').children[i];b.querySelector('small').textContent=counts[i];b.className=i===filter?'active':''})
 }
-function indexList(list){
- items=list.sort((a,b)=>a.pos-b.pos);total=0;counts.fill(0)
+function byPosition(a,b){
+ return a.pos-b.pos||(a.id<b.id?-1:a.id>b.id?1:0)
+}
+function sortedIndex(list,row){
+ let lo=0,hi=list.length
+ while(lo<hi){
+  const mid=(lo+hi)>>>1
+  if(byPosition(list[mid],row)<0)lo=mid+1
+  else hi=mid
+ }
+ return lo
+}
+function insertSorted(list,row){
+ list.splice(sortedIndex(list,row),0,row)
+}
+function indexList(list,keep={},focus){
+ items=list.sort(byPosition);total=0;counts.fill(0)
  for(const [g] of grades)byGrade[g]=[]
  for(const a of items){measure(a,1);byGrade[a.grade].push(a)}
- render()
+ if(focus&&(!matches(focus)||!focus.key.includes(query))){filter=0;$('query').value=''}
+ render(keep,focus)
 }
 function matches(a){return !filter||a.type===types[filter]}
-function render(){
+function render(keep={},focus){
  query=fold($('query').value.trim());stats()
- for(const [g] of grades){pages[g]=0;refresh(g)}
+ for(const [g] of grades){pages[g]=keep[g]||0;refresh(g,focus?.grade===g?focus:null)}
 }
 function refresh(g,focus){
  const list=byGrade[g]
@@ -234,7 +251,17 @@ let previous=limit()
 addEventListener('resize',()=>{if(previous!==limit()){for(const [g] of grades){pages[g]=Math.floor(pages[g]*previous/limit());if(views[g])draw(g)}previous=limit()}})
 async function change(old,a,pic,before){
  if(busy||!ready)return
- if(cloud&&old&&!items.includes(old)){notify('Список изменился. Открой карточку заново.');$('editor').close();return}
+ if(cloud&&old&&!items.includes(old)){
+  const current=items.find(x=>x.id===old.id)
+  if(current&&['name','type','grade','pos','size'].every(k=>current[k]===old[k]))old=current
+  else{
+   if($('editor').open){
+    $('error').textContent='Эта карточка изменилась или удалена на другом устройстве. Твои правки остались в форме.'
+    $('keepDraft').hidden=!a
+   }else notify('Карточка изменилась. Повтори перемещение.')
+   return
+  }
+ }
  busy=true;$('status').textContent='Сохранение…'
  const reposition=a&&(!old||before!==undefined||a.grade!==old.grade)
  let idx=items.length,rebalance=false
@@ -250,7 +277,6 @@ async function change(old,a,pic,before){
   await driver.change({old,a,pic,rebalance})
   if(driver!==cloud)return
   $('editor').close()
-  if(a&&(!matches(a)||!a.key.includes(query))){filter=0;$('query').value=''}
   cloud.paint(a?.id)
   return
  }
@@ -405,6 +431,7 @@ let original=''
 async function edit(g,a){
  if(busy)return
  try{original=a?.size?await getPic(a.id):''}catch{notify('Не удалось открыть карточку');return}
+ $('keepDraft').hidden=true
  job++;editing=a;$('form').reset();$('save').disabled=false;$('error').textContent='';$('heading').textContent=a?'Изменить карточку':'Добавить в тир-лист';$('remove').hidden=!a
  $('kindField').hidden=!a
  $('correctKind').hidden=true
@@ -429,6 +456,13 @@ $('form').onsubmit=async e=>{
  e.preventDefault();const name=$('nameField').value.trim();if(!name){$('nameField').focus();return}
  const a=meta({id:editing?.id||crypto.randomUUID(),name,type:$('kind').value,grade:$('tier').value,photo},0)
  await change(editing,a,editing&&photo===original?undefined:photo)
+}
+$('keepDraft').onclick=()=>{
+ if(busy||$('save').disabled||!$('form').reportValidity()||!$('nameField').value.trim())return
+ editing=null
+ $('remove').hidden=$('keepDraft').hidden=true
+ $('heading').textContent='Новая карточка'
+ $('form').requestSubmit()
 }
 $('remove').onclick=()=>{if(confirm('Удалить «'+editing.name+'»?'))change(editing)}
 $('openBackup').onclick=()=>{if(!busy){$('issue').textContent='';$('backup').showModal()}}
@@ -478,13 +512,36 @@ window.tierApp={
   $('openBackup').disabled=true
  },
  show(list,focus){
-  const keep={...pages}
-  indexList(list)
-  for(const [g] of grades){pages[g]=keep[g];refresh(g,focus&&focus.grade===g?focus:null)}
+  indexList(list,{...pages},focus)
   ready=true
   document.querySelector('main').inert=false
   $('openBackup').disabled=false
   saved()
+ },
+ applyChanges(changes,focus){
+  const dirty=new Set()
+  for(const {old,row} of changes.values()){
+   if(old){
+    const group=byGrade[old.grade]
+    const i=sortedIndex(items,old),j=sortedIndex(group,old)
+    if(items[i]===old)items.splice(i,1)
+    if(group[j]===old)group.splice(j,1)
+    measure(old,-1)
+    dirty.add(old.grade)
+   }
+   if(row){
+    insertSorted(items,row)
+    insertSorted(byGrade[row.grade],row)
+    measure(row,1)
+    dirty.add(row.grade)
+   }
+  }
+  if(focus&&(!matches(focus)||!focus.key.includes(query))){
+   filter=0;$('query').value='';render({},focus);return
+  }
+  stats()
+  if(focus)dirty.add(focus.grade)
+  for(const g of dirty)refresh(g,focus?.grade===g?focus:null)
  },
  get busy(){return busy},
  set busy(v){busy=v},
