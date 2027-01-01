@@ -1,6 +1,7 @@
-// Firebase web identifiers are public. Database permissions are enforced by rules.
+﻿// Firebase web identifiers are public. Database permissions are enforced by rules.
 const sdk = 'https://www.gstatic.com/firebasejs/11.10.0/'
 const config = {
+  databaseURL: 'https://personal-media-tierlist-default-rtdb.europe-west1.firebasedatabase.app',
   apiKey: 'AIzaSyBty6DLrQtqwKj3NWELgIJ7HRHB1xeAdxY',
   authDomain: 'personal-media-tierlist.firebaseapp.com',
   projectId: 'personal-media-tierlist',
@@ -39,7 +40,11 @@ async function connect() {
   el('login').onclick = () => run(el('login'), () =>
     api.signInWithPopup(auth, new api.GoogleAuthProvider()))
   el('logout').onclick = () => run(el('logout'), () => api.signOut(auth))
+  const {switchList} = await import('./cloud.js')
   api.onAuthStateChanged(auth, user => {
+    switchList(app, user).catch(() => {
+      el('accountError').textContent = 'Облако недоступно. Выйди, чтобы вернуться к гостевому списку.'
+    })
     button.textContent = user ? 'Профиль' : 'Войти'
     el('identity').textContent = user
       ? user.displayName || 'Аккаунт Google'
