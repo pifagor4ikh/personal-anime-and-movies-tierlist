@@ -1,7 +1,7 @@
 ﻿<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Personal Media Tierlist</title>
-<link rel="stylesheet" href="./board.css?v=104">
+<link rel="stylesheet" href="./board.css?v=105">
 <header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
 <dialog id="accountPanel">
  <div class="line"><h2>Аккаунт</h2><button class="close" aria-label="Закрыть"></button></div>
@@ -20,6 +20,8 @@
    <p class="note">По ссылке будут видны ник и аватар. Имя и почта Google останутся скрыты.</p>
    <label class="toggle"><input id="publishList" type="checkbox" disabled> Показывать мой тир-лист</label>
    <p class="note">Любой по ссылке увидит все облачные оценки, постеры и будущие изменения. Список можно встроить на другой сайт.</p>
+   <label class="toggle"><input id="discover" type="checkbox" disabled> Разрешить поиск по нику</label>
+   <p class="note">Любой, кто введёт твой полный ник, сможет найти профиль и сравнить оценки.</p>
    <button class="primary" id="saveProfile" disabled>Сохранить профиль</button>
    <a id="profileLink" hidden target="_blank" rel="noopener noreferrer">Открыть профиль ↗</a>
    <div id="shareTools" hidden>
@@ -57,10 +59,10 @@
 <dialog id="comparison">
  <div class="line"><h2>Сравнение оценок</h2><button class="close" aria-label="Закрыть"></button></div>
  <form id="compareForm">
-  <label>Ссылка на публичный тир-лист<input id="friendURL" type="url" required placeholder="Вставь ссылку друга"></label>
+  <label>Ник или ссылка на тир-лист<input id="friendURL" type="text" required maxlength="2048" placeholder="Например, Киноман или ссылка"></label>
   <button class="primary">Сравнить</button>
  </form>
- <p class="note">Сравниваем по типу и названию. Повторы пропускаем. Твои оценки остаются у тебя.</p>
+ <p class="note">Введи полный ник без учёта регистра. Друг должен разрешить поиск в профиле. По ссылке достаточно открытого тир-листа.</p>
  <p id="score" role="status"></p>
  <div id="pairs"></div>
 </dialog>
@@ -91,4 +93,4 @@
 <script src="./gestures.js?v=103"></script>
 <script src="./editor.js"></script>
 <script src="./storage.js?v=102"></script>
-<script src="./backup.js?v=102"></script><script type="module" src="./account.js?v=103"></script></html>
+<script src="./backup.js?v=102"></script><script type="module" src="./account.js?v=105"></script></html>

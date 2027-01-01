@@ -1,4 +1,5 @@
-import {getDatabase,ref,get} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
+import {getDatabase,ref,get,query,orderByValue,equalTo,limitToFirst} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
+import {avatarURL} from './avatars.js'
 import {compareRatings} from './ratings.mjs'
 
 const el = id => document.getElementById(id)
@@ -24,12 +25,75 @@ export function setupCompare(app) {
     e.preventDefault()
     clear()
     const turn = run
-    const url = new URL(input.value)
+    const value = input.value.trim()
+    if (!value) {
+      score.textContent = 'Введи ник или ссылку друга.'
+      return
+    }
+    if (!/^https?:\/\//i.test(value)) return findFriend(value, turn)
+    let url
+    try { url = new URL(value) } catch {
+      score.textContent = 'Проверь ссылку на профиль.'
+      return
+    }
     const uid = url.searchParams.get('id')
     if (url.origin !== base.origin || url.pathname !== base.pathname || !valid(uid)) {
       score.textContent = 'Нужна ссылка на профиль с этого сайта.'
       return
     }
+    await compare(uid, turn)
+  }
+  async function findFriend(value, turn) {
+    if (value.length > 32) {
+      score.textContent = 'Ник может содержать до 32 символов. Проверь ник или вставь ссылку.'
+      return
+    }
+    score.textContent = 'Ищем друга…'
+    try {
+      const key = value.toLowerCase()
+      const results = await get(query(ref(db,'nicknames'), orderByValue(), equalTo(key), limitToFirst(12)))
+      if (turn !== run) return
+      const ids = Object.keys(results.val() || {}).filter(id => valid(id) && id !== me)
+      const profiles = await Promise.all(ids.map(async id => {
+        try {
+          const data = (await get(ref(db,'users/'+id+'/profile'))).val()
+          if (data?.searchable && data.shared && data.visible && data.nickname.toLowerCase() === key)
+            return {id,data}
+        } catch { /* Publication may have been withdrawn after lookup. */ }
+      }))
+      if (turn !== run) return
+      const found = profiles.filter(Boolean)
+      if (!found.length) {
+        score.textContent = 'Ник не найден. Проверь написание или попроси друга включить поиск по нику либо прислать ссылку.'
+        return
+      }
+      score.textContent = results.size === 12 ? 'Показаны первые совпадения. Если друга нет, попроси ссылку.' : 'Выбери друга для сравнения.'
+      for (const {id,data} of found) {
+        const row = document.createElement('div')
+        row.className = 'friendMatch'
+        const image = new Image()
+        image.alt = ''
+        image.src = avatarURL(data)
+        const link = document.createElement('a')
+        link.href = base.href + '?id=' + encodeURIComponent(id)
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = data.nickname
+        link.title = 'Открыть профиль'
+        const button = document.createElement('button')
+        button.textContent = 'Сравнить'
+        button.onclick = () => {
+          clear()
+          compare(id, run, key)
+        }
+        row.append(image,link,button)
+        pairs.append(row)
+      }
+    } catch {
+      if (turn === run) score.textContent = 'Поиск недоступен. Проверь подключение или вставь ссылку.'
+    }
+  }
+  async function compare(uid, turn, key) {
     if (uid === me) {
       score.textContent = 'Это твой профиль. Вставь ссылку друга.'
       return
@@ -42,7 +106,9 @@ export function setupCompare(app) {
     try {
       const read = async key => (await get(ref(db,'users/'+uid+'/'+key))).val()
       const profile = await read('profile')
-      if (!profile?.visible || !profile.shared) throw Error()
+      if (turn !== run) return
+      if (!profile?.visible || !profile.shared ||
+          (key && (!profile.searchable || profile.nickname.toLowerCase() !== key))) throw Error()
       const other = Object.values(await read('cards') || {})
       if (turn !== run) return
       const result = compareRatings(window.tierApp.ratings(), other)

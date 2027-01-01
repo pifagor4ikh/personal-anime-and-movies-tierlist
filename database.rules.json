@@ -1,10 +1,19 @@
 {
   "rules": {
+    "nicknames": {
+      ".indexOn": ".value",
+      ".read": "query.orderByValue === true && query.equalTo !== null && query.limitToFirst !== null && query.limitToFirst <= 12",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.parent().parent().child('users').child($uid).child('profile').child('searchable').val() === true && newData.parent().parent().child('users').child($uid).child('profile').child('shared').val() === true && newData.parent().parent().child('users').child($uid).child('profile').child('visible').val() === true && newData.val() === newData.parent().parent().child('users').child($uid).child('profile').child('nickname').val().toLowerCase()"
+      }
+    },
     "users": {
       "$uid": {
         "profile": {
           ".read": "(auth != null && auth.uid === $uid) || data.child('visible').val() === true",
-          ".write": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && (newData.child('searchable').val() === true ? (newData.child('shared').val() === true && newData.child('visible').val() === true && newData.parent().parent().parent().child('nicknames').child($uid).val() === newData.child('nickname').val().toLowerCase()) : !newData.parent().parent().parent().child('nicknames').child($uid).exists())",
+          "searchable": {".validate":"newData.isBoolean()"},
           ".validate": "newData.hasChildren(['nickname','avatar','visible'])",
           "nickname": {".validate":"newData.isString() && newData.val().length > 0 && newData.val().length <= 32"},
           "avatar": {".validate":"newData.isNumber() && newData.val() >= 0 && newData.val() < 8"},
