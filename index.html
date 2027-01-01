@@ -1,7 +1,7 @@
 ﻿<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Personal Media Tierlist</title>
-<link rel="stylesheet" href="./board.css?v=101">
+<link rel="stylesheet" href="./board.css?v=102">
 <header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
 <dialog id="accountPanel">
  <div class="line"><h2>Аккаунт</h2><button class="close" aria-label="Закрыть"></button></div>
@@ -63,7 +63,7 @@
  <p id="score" role="status"></p>
  <div id="pairs"></div>
 </dialog>
-<div id="board"></div><footer><div id="usage" title="Оценка размера названий, идентификаторов и изображений без служебных данных браузера"></div>Перетащи карточку в другой тир или нажми на неё, чтобы изменить оценку. Правый клик удаляет карточку</footer></main>
+<div id="board"></div><footer><div id="usage" title="Оценка размера названий, идентификаторов и изображений без служебных данных браузера"></div>Нажми на карточку для правки. На телефоне удерживай для меню. Для удаления перетащи на крестик или нажми правой кнопкой.</footer></main>
 <dialog id="editor"><form id="form"><div class="line"><h2 id="heading"></h2><button class="close" type="button" aria-label="Закрыть"></button></div>
 <label>Название<input id="nameField" required maxlength="120" placeholder="Например, Атака титанов" autofocus></label>
 <div class="line"><label id="kindField" hidden>Тип<select id="kind"><option value="Без типа">Авто</option><option>Сериал</option><option>Аниме</option><option>Фильм</option></select></label><label>Тир<select id="tier"></select></label></div>
@@ -77,9 +77,17 @@
 <p id="error" class="danger"></p>
 <button type="button" id="keepDraft" hidden>Сохранить отдельной карточкой</button><div class="line"><button class="danger" type="button" id="remove">Удалить</button><button class="primary" id="save">Сохранить</button></div></form></dialog>
 <dialog id="backup"><div class="line"><h2>Резервная копия</h2><button class="close" aria-label="Закрыть"></button></div><p><span id="backupHint">Список хранится в этом браузере.</span> Перед переносом HTML или очисткой данных скачай копию вместе с постерами.</p><button id="download" class="primary">Скачать копию</button><button id="upload">Восстановить из файла</button><input hidden type="file" id="restore" accept=".json"><p id="issue" class="danger"></p></dialog>
+<dialog id="actions" aria-labelledby="actionTitle">
+ <div class="line"><h2 id="actionTitle"></h2><button class="close" aria-label="Закрыть"></button></div>
+ <button id="moveCard" class="primary">Переместить в другой тир</button>
+ <div id="moveGrades" hidden></div>
+ <button id="deleteCard" class="danger">Удалить</button>
+</dialog>
+<div id="edges" hidden aria-hidden="true"><div class="trash"></div><div class="trash"></div></div>
 <div id="undos" aria-live="polite"></div>
 <div id="notice" role="status" hidden></div>
-<script src="./board.js?v=101"></script>
+<script src="./board.js?v=102"></script>
+<script src="./gestures.js?v=102"></script>
 <script src="./editor.js"></script>
-<script src="./storage.js?v=101"></script>
-<script src="./backup.js?v=101"></script><script type="module" src="./account.js"></script></html>
+<script src="./storage.js?v=102"></script>
+<script src="./backup.js?v=102"></script><script type="module" src="./account.js"></script></html>

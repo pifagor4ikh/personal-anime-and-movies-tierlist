@@ -81,7 +81,9 @@ window.tierApp = {
     clearTimeout(searchTimer)
     clearTimeout(timer)
     clearUndos()
-    drag = null
+    cancelGesture()
+    $('actions').close()
+    clearActions()
     $('notice').hidden = true
     $('editor').close()
     clearEditor()

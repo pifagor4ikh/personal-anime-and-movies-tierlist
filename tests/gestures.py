@@ -1,0 +1,86 @@
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright, expect
+
+url = sys.argv[1] if len(sys.argv)>1 else Path('index.html').resolve().as_uri()
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel='chrome')
+    for mobile in [True, False]:
+        p = browser.new_page(viewport=dict(width=390 if mobile else 1280, height=844),
+                             has_touch=mobile, is_mobile=mobile)
+        p.set_default_timeout(3000)
+        p.on('pageerror', lambda e: print('ERROR',e))
+        p.goto(url)
+        p.click('#create')
+        p.fill('#nameField','Тест')
+        p.click('#save')
+        card = p.locator('#board .card')
+        expect(card).to_be_visible()
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        if mobile:
+            session = p.context.new_cdp_session(p)
+            def touch(event,x=0,y=0):
+                points = [] if event in ['End','Cancel'] else [dict(x=x,y=y)]
+                session.send('Input.dispatchTouchEvent',dict(type='touch'+event,touchPoints=points))
+            def hold():
+                box=card.bounding_box()
+                touch('Start',box['x']+34,box['y']+49)
+                p.wait_for_timeout(510)
+                expect(p.locator('.trash').first).to_be_visible()
+            def move(x,y):
+                touch('Move',x,y)
+                touch('Move',x+2,y)
+                expect(p.locator('.ghost')).to_be_visible()
+                touch('End')
+            card.tap()
+            p.tap('#editor .close')
+            hold()
+            touch('End')
+            p.tap('#moveCard')
+            p.tap('#moveGrades button:nth-child(2)')
+            expect(p.locator('[data-grade=A] .card')).to_be_visible()
+            hold()
+            box=p.locator('[data-grade=S]').bounding_box()
+            move(180,box['y']+42)
+            expect(p.locator('[data-grade=S] .card')).to_be_visible()
+            hold()
+            touch('Cancel')
+            expect(p.locator('.trash').first).to_be_hidden()
+            hold()
+            move(10,150)
+            expect(card).to_be_visible()
+            expect(p.locator('#undos button')).to_have_count(0)
+            hold()
+            move(367,422)
+            p.tap('#undos button')
+            expect(card).to_be_visible()
+            hold()
+            touch('End')
+            p.tap('#deleteCard')
+            expect(card).to_have_count(0)
+            p.tap('#undos button')
+            expect(card).to_be_visible()
+            box=card.bounding_box()
+            y=box['y']+45
+            start=p.evaluate('scrollY')
+            touch('Start',box['x']+34,y)
+            for i in range(1,7):
+                touch('Move',box['x']+34,y-i*18)
+            touch('End')
+            p.wait_for_timeout(500)
+            assert p.evaluate('scrollY') > start
+            expect(p.locator('#actions')).to_be_hidden()
+            expect(card).to_have_count(1)
+            print('touch menu, drag between rows, cancel, edge delete and undo OK')
+        else:
+            box=card.bounding_box()
+            p.mouse.move(box['x']+40,box['y']+50)
+            p.mouse.down()
+            p.mouse.move(380,420,steps=6)
+            expect(p.locator('.trash').first).to_be_visible()
+            p.mouse.move(12,420,steps=6)
+            p.mouse.up()
+            expect(card).to_have_count(0)
+            p.click('#undos button')
+            expect(card).to_be_visible()
+            print('desktop edge drop OK')
