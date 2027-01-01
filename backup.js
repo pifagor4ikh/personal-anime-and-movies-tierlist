@@ -199,6 +199,7 @@ async function restoreGuest(file) {
   }
   filter = 0
   $('query').value = ''
+  clearUndos()
   indexList(list)
   $('backup').close()
   saved()

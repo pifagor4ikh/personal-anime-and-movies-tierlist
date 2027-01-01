@@ -80,6 +80,7 @@ window.tierApp = {
     ready = false
     clearTimeout(searchTimer)
     clearTimeout(timer)
+    clearUndos()
     drag = null
     $('notice').hidden = true
     $('editor').close()

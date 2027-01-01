@@ -319,7 +319,40 @@ dialog p {
 .danger {
   color: #ff9797;
 }
+#undos {
+  position: fixed;
+  z-index: 20;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(390px, 94vw);
+  max-height: 45vh;
+  overflow: auto;
+  border-radius: 14px;
+}
+#undos > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 18px;
+  margin-top: 4px;
+  border-radius: 14px;
+  background: #30313f;
+  border: 1px solid #525364;
+}
+#undos span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#undos button {
+  padding: 9px 14px;
+  flex: none;
+  width: auto;
+}
 #notice {
+  z-index: 21;
   position: fixed;
   bottom: 20px;
   left: 50%;

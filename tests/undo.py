@@ -1,0 +1,37 @@
+from pathlib import Path
+import sys
+from playwright.sync_api import sync_playwright, expect
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel='chrome')
+    page = browser.new_page()
+    page.set_default_timeout(5000)
+    page.goto(sys.argv[1] if len(sys.argv)>1 else Path('index.html').resolve().as_uri())
+    page.on('dialog', lambda d: d.accept())
+    for name in ['Первый', 'Второй', 'Третий']:
+        page.click('#create')
+        page.fill('#nameField', name)
+        page.click('#save')
+        page.wait_for_selector('#editor', state='hidden')
+    cards = page.locator('.card')
+    buttons = page.locator('#undos button')
+    cards.nth(1).click(button='right')
+    expect(buttons).to_have_count(1)
+    expect(cards).to_have_count(2)
+    cards.first.click(button='right')
+    expect(buttons).to_have_count(2)
+    buttons.last.click()
+    expect(cards).to_have_count(2)
+    buttons.first.click()
+    expect(cards).to_have_count(3)
+    page.reload()
+    expect(page.locator('.card span')).to_have_text(['Первый', 'Второй', 'Третий'])
+    cards.first.click()
+    page.click('#remove')
+    expect(buttons).to_have_count(1)
+    page.wait_for_timeout(4500)
+    expect(buttons).to_have_count(1, timeout=100)
+    expect(buttons).to_have_count(0, timeout=1100)
+    page.reload()
+    expect(cards).to_have_count(2)
+    print('Right click, multiple undo, order, editor deletion, 5s expiry and reload OK')
