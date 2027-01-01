@@ -146,6 +146,13 @@ function failed(){ $('status').textContent='Не сохранено';$('status')
 let cloud=null
 function saved(){if(cloud)return cloud.status(); $('status').style.color='';$('status').innerHTML=icon('check')+'Сохранено локально'}
 const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})
+async function withGuestLock(action,failIfBusy=true){
+ if(!navigator.locks)return action()
+ return navigator.locks.request('kadr-guest-write',{ifAvailable:true},lock=>{
+  if(lock)return action()
+  if(failIfBusy)throw Error('locked')
+ })
+}
 function write(stores,fn){
  return new Promise((ok,no)=>{
  const tx=db.transaction(stores,'readwrite')
@@ -247,14 +254,14 @@ async function change(old,a,pic,before){
   cloud.paint(a?.id)
   return
  }
- await write(pic===undefined&&a?['cards']:['cards','pics'],(cards,pics)=>{
+ await withGuestLock(()=>write(pic===undefined&&a?['cards']:['cards','pics'],(cards,pics)=>{
  if(rebalance)items.forEach((x,i)=>cards.put({...x,pos:(i+1)*1024}))
  if(a){cards.put(a);if(pic!==undefined){if(pic)pics.put(pic,a.id);else pics.delete(a.id)}}
  else{cards.delete(old.id);pics.delete(old.id)}
- })
- }catch{
+ }))
+ }catch(err){
  if(cloud){cloud.paint();const msg='Изменение не сохранено в облаке. Проверь подключение и повтори.';if($('editor').open)$('error').textContent=msg;else notify(msg);return}
- busy=false;$('status').textContent='Ошибка записи';const msg='Изменение не сохранено. Проверь свободное место.';if($('editor').open)$('error').textContent=msg;else notify(msg);return}
+ busy=false;$('status').textContent='Ошибка записи';const msg=err.message==='locked'?'Список меняется в другой вкладке. Повтори сохранение.':'Изменение не сохранено. Проверь свободное место.';if($('editor').open)$('error').textContent=msg;else notify(msg);return}
  if(rebalance)items.forEach((x,i)=>x.pos=(i+1)*1024)
  if(old){
  const i=items.indexOf(old);items.splice(i,1);if(i<idx)idx--
@@ -425,84 +432,6 @@ $('form').onsubmit=async e=>{
 }
 $('remove').onclick=()=>{if(confirm('Удалить «'+editing.name+'»?'))change(editing)}
 $('openBackup').onclick=()=>{if(!busy){$('issue').textContent='';$('backup').showModal()}}
-function lock(value){
- if(cloud&&!value)cloud.paint()
- busy=value
- $('backup').querySelectorAll('button').forEach(b=>b.disabled=value)
- $('backup').oncancel=e=>{if(busy)e.preventDefault()}
-}
-const header='{"format":"kadr1","items":[\n'
-$('download').onclick=async()=>{
- lock(true)
- try{
- const parts=[header]
- for(let i=0;i<items.length;i+=64){
- $('issue').textContent='Подготовка копии… '+i+' / '+items.length
- const batch=items.slice(i,i+64),store=db.transaction('pics').objectStore('pics')
- const lines=await Promise.all(batch.map(async({name,grade,type,id},j)=>{
- const photo=(cloud?await cloud.picture(id):await request(store.get(id)))||''
- return (i+j?',':'')+JSON.stringify({name,grade,type,photo})+'\n'
- }))
- parts.push(new Blob(lines))
- }
- parts.push(']}')
- const link=document.createElement('a');link.download='Personal-Media-Tierlist-'+new Date().toISOString().slice(0,10)+'.json';link.href=URL.createObjectURL(new Blob(parts,{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);$('backup').close()
- }catch{$('issue').textContent='Не удалось создать копию.'}finally{lock(false)}
-}
-$('upload').onclick=()=>$('restore').click()
-async function* records(f){
- if((await f.slice(0,header.length).text())!==header){
- const data=JSON.parse(await f.text())
- if(data.format!=='kadr1'||!Array.isArray(data.items))throw Error()
- yield* data.items;return
- }
- const reader=f.stream().pipeThrough(new TextDecoderStream()).getReader()
- let rest='',first=true
- while(true){
- const {done,value}=await reader.read();if(done)break
- const lines=(rest+value).split('\n');rest=lines.pop()
- if(rest.length>4000000)throw Error()
- for(const line of lines){
- if(first){first=false;continue}
- yield JSON.parse(line.replace(/^,/,''))
- }
- }
- if(rest.trim()!==']}')throw Error()
-}
-$('restore').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;e.target.value=''
- if(items.length&&!confirm('Заменить текущий список ('+items.length+') данными из копии?'))return
- lock(true)
- try{
- await write(['stage'],s=>s.clear())
- let batch=[],list=[]
- async function flush(){
- $('issue').textContent='Проверка копии… '+list.length
- await write(['stage'],s=>batch.forEach(x=>s.add(x)));batch=[]
- }
- for await(const {name,type,grade,photo} of records(f)){
- if(typeof name!=='string'||!name.trim()||name.length>120||![...types.slice(1),'Без типа'].includes(type)||!grades.some(x=>x[0]===grade)||typeof photo!=='string'||(photo&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo)))throw Error()
- const a=meta({name,type,grade,photo,id:crypto.randomUUID()},(list.length+1)*1024)
- list.push(a);batch.push({a,photo});if(batch.length===128)await flush()
- }
- if(batch.length)await flush()
- $('issue').textContent='Сохранение…'
- await write(['stage','cards','pics'],(stage,cards,pics)=>{
- cards.clear();pics.clear()
- function copy(range){
- const r=stage.getAll(range,128)
- r.onsuccess=()=>{
- const rows=r.result
- for(const {a,photo} of rows){cards.add(a);if(photo)pics.put(photo,a.id)}
- if(rows.length===128)copy(IDBKeyRange.lowerBound(rows.at(-1).a.pos,true))
- else stage.clear()
- }
- }
- copy()
- })
- filter=0;$('query').value='';indexList(list);$('backup').close();saved()
- }catch{$('issue').textContent='Не удалось восстановить копию. Проверь файл и свободное место.';await write(['stage'],s=>s.clear()).catch(()=>{})}finally{lock(false)}
-}
 document.querySelector('main').inert=true;$('openBackup').disabled=true
 build()
 $('status').textContent='Загрузка…'
@@ -525,7 +454,7 @@ async function start(){
  }
  db=await request(req)
  db.onversionchange=()=>{db.close();location.reload()}
- await write(['stage'],s=>s.clear())
+ if(navigator.locks)await withGuestLock(()=>write(['stage'],s=>s.clear()),false)
  const list=await request(db.transaction('cards').objectStore('cards').getAll())
  indexList(list);ready=true;document.querySelector('main').inert=false;$('openBackup').disabled=false;saved()
 }
@@ -561,4 +490,4 @@ window.tierApp={
  set busy(v){busy=v},
  notify
 }
-</script><script type="module" src="./account.js"></script></html>
+</script><script src="./backup.js"></script><script type="module" src="./account.js"></script></html>
