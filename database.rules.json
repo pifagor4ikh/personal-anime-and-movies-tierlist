@@ -19,7 +19,7 @@
             ".write": "auth != null && auth.uid === $uid",
             ".validate": "$id.matches(/^[a-f0-9-]{36}$/) && newData.hasChildren(['name','type','grade','pos','size'])",
             "name": {".validate":"newData.isString() && newData.val().length > 0 && newData.val().length <= 120"},
-            "type": {".validate":"newData.isString() && newData.val().matches(/^(Фильм|Сериал|Аниме)$/)"},
+            "type": {".validate":"newData.isString() && newData.val().matches(/^(Фильм|Сериал|Аниме|Без типа)$/)"},
             "grade": {".validate":"newData.isString() && newData.val().matches(/^[SABCDF]$/)"},
             "pos": {".validate":"newData.isNumber()"},
             "size": {".validate":"newData.isNumber() && newData.val() >= 0 && newData.val() <= 600000"},

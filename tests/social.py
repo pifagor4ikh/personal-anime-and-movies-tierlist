@@ -35,6 +35,26 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
   p.wait_for_function('window.testUser && !document.querySelector("main").inert && '+('document.querySelector("#status").textContent.includes("облаке")' if user else 'true'))
   return p
  a=page(uid)
+ # Use fixture responses, keeping the real search form and image pipeline.
+ a.click('#create')
+ assert a.input_value('#kind')=='Без типа'
+ poster=a.locator('#editor').screenshot()
+ a.route('https://static.tvmaze.com/test.png',lambda r:r.fulfill(body=poster,content_type='image/png'))
+ a.route('https://upload.wikimedia.org/test.png',lambda r:r.fulfill(body=poster,content_type='image/png'))
+ a.route('https://api.tvmaze.com/search/**',lambda r:r.fulfill(json=[
+  dict(show=dict(id=i,name='Example',image=dict(medium='https://static.tvmaze.com/test.png'),language=lang,type=genre))
+  for i,(lang,genre) in enumerate([('Japanese','Animation'),('English','Scripted')])]))
+ a.route('https://en.wikipedia.org/w/api.php**',lambda r:r.fulfill(json=dict(query=dict(pages={
+  '1':dict(title='Example (film)',description='2021 film',index=1,original=dict(width=200,height=300,source='https://upload.wikimedia.org/test.png'))
+ }))))
+ for kind in ['Фильм','Аниме','Сериал']:
+  a.fill('#nameField','Example')
+  a.click('#find')
+  a.locator('[data-kind="'+kind+'"]').click()
+  a.wait_for_function("document.querySelector('#save').disabled===false")
+  assert a.input_value('#kind')==kind
+ a.click('#editor .close')
+ print('automatic category OK')
  c=page(uid)
  d=page(uid+'other')
  def add(p,n,g,photo=False):
