@@ -73,6 +73,7 @@ window.tierApp = {
   localReady,
   guestPic,
   ratings: () => items,
+  picture: getPic,
   isReady: () => ready,
   guest: () => request(db.transaction('cards').objectStore('cards').getAll()),
   mount(driver) {

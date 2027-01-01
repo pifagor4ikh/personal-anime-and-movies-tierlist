@@ -5,6 +5,7 @@ function showPic(p) {
   if (p) $('preview').src = p
   else $('preview').removeAttribute('src')
 }
+let selectedMedia
 let job = 0,
   searchRequest
 $('find').insertAdjacentHTML('afterbegin', icon('search'))
@@ -38,6 +39,7 @@ $('nameField').onkeydown = (e) => {
 function clearEditor() {
   job++
   editing = null
+  selectedMedia = undefined
   original = photo = ''
   $('form').reset()
   $('preview').removeAttribute('src')
@@ -102,10 +104,11 @@ $('find').onclick = async () => {
         show.premiered?.slice(0, 4),
         show.language === 'Japanese' && show.type === 'Animation' ? 'Аниме' : 'Сериал',
         rank(show.name, q),
+        'tv:' + show.id,
       )
     }
   }
-  function offer(url, title, year, kind, priority) {
+  function offer(url, title, year, kind, priority, media) {
     const label = title + (year && !title.includes(year) ? ' · ' + year : '')
     const btn = document.createElement('button'),
       img = document.createElement('img')
@@ -120,6 +123,8 @@ $('find').onclick = async () => {
     const badge = document.createElement('small')
     badge.textContent = kind
     btn.dataset.kind = kind
+    btn.dataset.title = title
+    if (validMedia(media)) btn.dataset.media = media
     btn.style.order = priority
     btn.append(img, badge, btn.title)
     btn.onclick = () =>
@@ -133,6 +138,7 @@ $('find').onclick = async () => {
           return r.blob()
         },
         () => {
+          selectedMedia = btn.dataset.media
           const field = $('nameField')
           if (!editing && field.value.trim() === name && title.trim()) {
             field.value = title.trim().slice(0, field.maxLength).replace(/[\uD800-\uDBFF]$/, '')
@@ -156,7 +162,8 @@ $('find').onclick = async () => {
       generator: 'search',
       gsrsearch: q + (ru ? ' фильм' : ' film'),
       gsrlimit: 16,
-      prop: 'pageimages|description',
+      prop: 'pageimages|description|pageprops',
+      ppprop: 'wikibase_item',
       piprop: 'original',
       pilicense: 'any',
       format: 'json',
@@ -200,7 +207,7 @@ $('find').onclick = async () => {
       const year = info.match(/\b(?:18|19|20)\d{2}\b/)?.[0]
       const label = x.title.replace(/\s*\([^)]*(?:фильм|film)[^)]*\)$/i, '')
       seen.add(url)
-      offer(url, label, year, 'Фильм', rank(label, q))
+      offer(url, label, year, 'Фильм', rank(label, q), x.pageprops?.wikibase_item)
       if (++filmCount === 8) break
     }
   }
@@ -269,6 +276,7 @@ async function edit(g, a) {
   $('keepDraft').hidden = true
   job++
   editing = a
+  selectedMedia = a?.media
   $('form').reset()
   $('save').disabled = false
   $('error').textContent = ''
@@ -286,13 +294,14 @@ async function edit(g, a) {
 $('clearPic').onclick = () => {
   job++
   $('save').disabled = false
+  selectedMedia = undefined
   showPic('')
   $('poster').value = ''
 }
 $('poster').onchange = async (e) => {
   const file = e.target.files[0]
   if (!file) return
-  loadPhoto(() => file, resetSearch)
+  loadPhoto(() => file, () => { selectedMedia = undefined; resetSearch() })
 }
 async function loadPhoto(source, done) {
   const token = ++job
@@ -332,6 +341,7 @@ $('form').onsubmit = async (e) => {
     {
       id: editing?.id || crypto.randomUUID(),
       name,
+      media: selectedMedia,
       type: $('kind').value,
       grade: $('tier').value,
       photo,

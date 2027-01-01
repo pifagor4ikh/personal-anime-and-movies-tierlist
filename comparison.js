@@ -1,6 +1,6 @@
 import {getDatabase,ref,get,query,orderByValue,equalTo,limitToFirst} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
 import {avatarURL} from './avatars.js'
-import {compareRatings} from './ratings.mjs'
+import {compareWithPosters} from './ratings.mjs?v=108'
 
 const el = id => document.getElementById(id)
 const valid = id => /^[a-zA-Z0-9_-]{1,128}$/.test(id || '')
@@ -109,9 +109,11 @@ export function setupCompare(app) {
       if (turn !== run) return
       if (!profile?.visible || !profile.shared ||
           (key && (!profile.searchable || profile.nickname.toLowerCase() !== key))) throw Error()
-      const other = Object.values(await read('cards') || {})
+      const other = Object.entries(await read('cards') || {}).map(([id,row])=>({...row,id}))
       if (turn !== run) return
-      const result = compareRatings(window.tierApp.ratings(), other)
+      const result = await compareWithPosters(window.tierApp.ratings().slice(), other,
+        a => window.tierApp.picture(a.id), b => read('pics/'+b.id), () => turn === run)
+      if (turn !== run) return
       display(profile.nickname, result)
     } catch {
       if (turn === run) score.textContent = 'Список скрыт или недоступен. Проверь ссылку и подключение.'

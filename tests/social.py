@@ -51,10 +51,10 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
  a.route('https://static.tvmaze.com/test.png',lambda r:r.fulfill(body=poster,content_type='image/png'))
  a.route('https://upload.wikimedia.org/test.png',lambda r:r.fulfill(body=poster,content_type='image/png'))
  a.route('https://api.tvmaze.com/search/**',lambda r:r.fulfill(json=[
-  dict(show=dict(id=i,name='Example',premiered='2020-04-04',image=dict(medium='https://static.tvmaze.com/test.png'),language=lang,type=genre))
+  dict(show=dict(id=i+1,name='Example',premiered='2020-04-04',image=dict(medium='https://static.tvmaze.com/test.png'),language=lang,type=genre))
   for i,(lang,genre) in enumerate([('Japanese','Animation'),('English','Scripted')])]))
  a.route('https://en.wikipedia.org/w/api.php**',lambda r:r.fulfill(json=dict(query=dict(pages={
-  '1':dict(title='Example (film)',description='2021 film',index=1,original=dict(width=200,height=300,source='https://upload.wikimedia.org/test.png'))
+  '1':dict(title='Example (film)',pageprops=dict(wikibase_item='Q123'),description='2021 film',index=1,original=dict(width=200,height=300,source='https://upload.wikimedia.org/test.png'))
  }))))
  for kind in ['Фильм','Аниме','Сериал']:
   a.fill('#nameField','exam')
@@ -62,6 +62,7 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
   a.locator('[data-kind="'+kind+'"]').click()
   a.wait_for_function("document.querySelector('#save').disabled===false")
   assert a.input_value('#nameField')=='Example'
+  assert a.evaluate("selectedMedia")=={'Фильм':'Q123','Аниме':'tv:1','Сериал':'tv:2'}[kind]
   assert a.input_value('#kind')==kind and a.locator('#kind').is_hidden()
  a.click('#correctKind')
  assert a.locator('#kind').is_visible()
@@ -75,6 +76,8 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
   p.click('#save');p.wait_for_selector('#editor',state='hidden')
  add(a,'Матрица','A',True)
  c.wait_for_selector('.card img[src]')
+ a.evaluate("change(items[0],{...items[0],media:'Q83495'})")
+ c.wait_for_function("items[0]?.media==='Q83495'")
  assert d.evaluate("readPath('users/"+uid+"/cards')")==False
  assert not d.evaluate("putPath('users/"+uid+"/cards',null)")
  assert not d.locator('.card').count()
@@ -87,6 +90,7 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
  a.click('#undos button')
  c.wait_for_selector('.row:first-child .card img[src]')
  assert c.locator('.card img').get_attribute('src')==src
+ assert c.evaluate("items[0].media")=='Q83495'
  print('sync, isolation, cover, drag and cloud undo OK')
  a.click('#account')
  a.fill('#nickname','Тестовый зритель')

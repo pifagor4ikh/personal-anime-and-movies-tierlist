@@ -81,9 +81,12 @@ function saved() {
 const bytes = (p) =>
   p ? Math.floor((p.length - 23) * 0.75) - (p.endsWith('==') ? 2 : p.endsWith('=') ? 1 : 0) : 0
 const fold = (s) => s.toLowerCase().replaceAll('ё', 'е')
+
+const validMedia = (id) => typeof id === 'string' && /^(tv:|Q)[1-9][0-9]{0,14}$/.test(id)
 function meta(a, pos) {
   return {
     id: a.id,
+    ...(validMedia(a.media) ? {media:a.media} : {}),
     name: a.name,
     grade: a.grade,
     type: a.type,
@@ -326,7 +329,7 @@ async function change(old, a, pic, before, restoring = false) {
   if (busy || !ready) return
   if (cloud && old && !items.includes(old)) {
     const current = items.find((x) => x.id === old.id)
-    if (current && ['name', 'type', 'grade', 'pos', 'size'].every((k) => current[k] === old[k]))
+    if (current && ['name', 'type', 'grade', 'pos', 'size', 'media'].every((k) => current[k] === old[k]))
       old = current
     else {
       if ($('editor').open) {
