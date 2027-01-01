@@ -93,8 +93,7 @@ function meta(a, pos) {
   }
 }
 const guestPic = (id) => request(db.transaction('pics').objectStore('pics').get(id))
-const pages = {},
-  views = {},
+const views = {},
   rows = {},
   counts = types.map(() => 0),
   byGrade = {}
@@ -135,7 +134,7 @@ function sortedIndex(list, row) {
 function insertSorted(list, row) {
   list.splice(sortedIndex(list, row), 0, row)
 }
-function indexList(list, keep = {}, focus) {
+function indexList(list, focus) {
   items = list.sort(byPosition)
   total = 0
   counts.fill(0)
@@ -148,26 +147,21 @@ function indexList(list, keep = {}, focus) {
     filter = 0
     $('query').value = ''
   }
-  render(keep, focus)
+  render()
 }
 function matches(a) {
   return !filter || a.type === types[filter]
 }
-function render(keep = {}, focus) {
+function render() {
   query = fold($('query').value.trim())
   stats()
-  for (const [g] of grades) {
-    pages[g] = keep[g] || 0
-    refresh(g, focus?.grade === g ? focus : null)
-  }
+  for (const [g] of grades) refresh(g)
 }
-function refresh(g, focus) {
+function refresh(g) {
   const list = byGrade[g]
   views[g] = filter || query ? list.filter((a) => matches(a) && a.key.includes(query)) : list
-  if (focus) pages[g] = Math.floor(views[g].indexOf(focus) / limit())
   draw(g)
 }
-const limit = () => (innerWidth < 600 ? 6 : innerWidth < 950 ? 10 : 18)
 const watcher = new IntersectionObserver(
   (entries) => {
     for (const { target: img, isIntersecting } of entries)
@@ -183,28 +177,39 @@ const watcher = new IntersectionObserver(
   },
   { rootMargin: '150px' },
 )
+// Keep the full scroll height while mounting just the nearby rows of large tiers.
+const virtualThreshold = 180
 function draw(g) {
-  const { lane, count, nav, num, last, prev, next } = rows[g],
-    list = views[g],
-    n = limit(),
-    max = Math.max(1, Math.ceil(list.length / n))
-  const page = (pages[g] = Math.max(0, Math.min(pages[g] || 0, max - 1)))
-  count.textContent = list.length
-  nav.hidden = max === 1
-  num.value = page + 1
-  num.max = max
-  last.textContent = 'из ' + max
-  prev.disabled = !page
-  next.disabled = page === max - 1
-  const visible = list.slice(page * n, page * n + n)
+  const { lane, count } = rows[g]
+  const list = views[g]
+  if (count.textContent !== String(list.length)) count.textContent = list.length
+  let start = 0, end = list.length
+  if (list.length > virtualThreshold) {
+    const mobile = matchMedia('(max-width: 760px)').matches
+    const width = mobile ? 68 : 82, gap = mobile ? 6 : 8
+    const stride = (mobile ? 98 : 114) + gap
+    const columns = Math.max(1, Math.floor((lane.clientWidth - (mobile ? 16 : 28) + gap) / (width + gap)))
+    const top = lane.getBoundingClientRect().top
+    const lastRow = Math.floor((list.length - 1) / columns)
+    const first = Math.max(0, Math.min(lastRow, Math.floor(-top / stride) - 5))
+    const after = Math.max(first + 1, Math.ceil((innerHeight - top) / stride) + 5)
+    start = first * columns
+    end = Math.min(list.length, after * columns)
+    const pad = mobile ? 8 : 10
+    lane.style.paddingBlock = (pad + first * stride) + 'px ' +
+      (pad + Math.max(0, lastRow + 1 - after) * stride) + 'px'
+  } else if (lane.style.paddingBlock) lane.style.paddingBlock = ''
+  const visible = list.slice(start, end)
+  const atEnd = end === list.length
   const previousCards = rows[g].visible
   if (
-    previousCards &&
+    previousCards && rows[g].atEnd === atEnd &&
     previousCards.length === visible.length &&
     visible.every((a, i) => previousCards[i] === a)
   )
     return
   rows[g].visible = visible
+  rows[g].atEnd = atEnd
   lane.querySelectorAll('img').forEach((img) => watcher.unobserve(img))
   lane.replaceChildren()
   for (const a of visible) {
@@ -232,6 +237,7 @@ function draw(g) {
     b.onclick = () => edit(g, a)
     bindGestures(b, a)
   }
+  if (!atEnd) return
   const add = document.createElement('button')
   add.className = 'add'
   add.title = 'Добавить в ' + g
@@ -259,23 +265,8 @@ function build() {
       g +
       '</b><span>' +
       label +
-      '</span></div><div class="group"><div class="lane"></div><div class="nav"><button title="Назад">‹</button><input type="number" min="1" aria-label="Страница тира ' +
-      g +
-      '"><span></span><button title="Вперёд">›</button></div></div><span class="count"></span>'
-    const [lane, nav] = row.children[1].children,
-      [prev, num, last, next] = nav.children
-    rows[g] = { lane, count: row.lastChild, nav, num, last, prev, next }
-    function go(i) {
-      pages[g] = Math.floor(i)
-      draw(g)
-      if (row.getBoundingClientRect().top < 0) row.scrollIntoView()
-    }
-    prev.onclick = () => go(pages[g] - 1)
-    next.onclick = () => go(pages[g] + 1)
-    num.onchange = () => go(Number(num.value) - 1)
-    num.onkeydown = (e) => {
-      if (e.key === 'Enter') num.blur()
-    }
+      '</span></div><div class="group"><div class="lane"></div></div><span class="count"></span>'
+    rows[g] = { lane: row.querySelector('.lane'), count: row.lastChild }
     row.ondragover = (e) => {
       if (!drag) return
       e.preventDefault()
@@ -293,16 +284,16 @@ function build() {
     $('board').append(row)
   }
 }
-let previous = limit()
-addEventListener('resize', () => {
-  if (previous !== limit()) {
-    for (const [g] of grades) {
-      pages[g] = Math.floor((pages[g] * previous) / limit())
-      if (views[g]) draw(g)
-    }
-    previous = limit()
-  }
-})
+let scrollJob
+function updateWindow() {
+  if (scrollJob) return
+  scrollJob = requestAnimationFrame(() => {
+    scrollJob = null
+    for (const [g] of grades) if (views[g]?.length > virtualThreshold) draw(g)
+  })
+}
+addEventListener('scroll', updateWindow, { passive: true })
+addEventListener('resize', updateWindow)
 const undoTimers = new Map()
 function clearUndos() {
   for (const timeout of undoTimers.values()) clearTimeout(timeout)
@@ -439,12 +430,12 @@ async function change(old, a, pic, before, restoring = false) {
   if (a && (!matches(a) || !a.key.includes(query))) {
     filter = 0
     $('query').value = ''
-    render({}, a)
+    render()
     return
   }
   stats()
   if (old && old.grade !== a?.grade) refresh(old.grade)
-  if (a) refresh(a.grade, a)
+  if (a) refresh(a.grade)
 }
 function clean() {
   document.querySelectorAll('.over,.before').forEach((el) => el.classList.remove('over', 'before'))
