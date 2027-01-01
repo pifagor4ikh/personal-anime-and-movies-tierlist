@@ -35,6 +35,14 @@ button:disabled{opacity:.45;cursor:default}
 #profileLink:not([hidden]),#profileMsg:not(:empty){display:block;margin-top:12px}
 #manualCopy{width:100%;margin-top:8px;min-height:84px;resize:vertical}
 #shareTools button{font-size:13px}
+#comparison{width:min(580px,95%)}
+#compare{background:transparent;color:#c9c3e6;padding:6px 12px;font-size:13px;margin:0 0 12px auto}
+#score{font-weight:600;color:#c1fa83;overflow-wrap:anywhere}
+#pairs table{border-collapse:collapse;width:100%;text-align:left;table-layout:fixed}
+#pairs td,#pairs th{padding:9px 5px;border-bottom:1px solid #444553;overflow-wrap:anywhere}
+#pairs th:first-child{width:60%}
+#pairs small{display:block;color:#b9b9cf}
+#pairs button{margin-top:12px}
 </style>
 <header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
 <dialog id="accountPanel">
@@ -82,6 +90,17 @@ button:disabled{opacity:.45;cursor:default}
 <path d="M923 136Q915 123 924 109L923 98 930 103 937 103 943 97 942 111Q951 124 944 137Z"/><path d="M940 132Q952 138 962 128T975 124" stroke="#16172d" fill="none" stroke-width="4" stroke-linecap="round"/></g></svg>
 <h1>Мой тир-лист</h1><p><strong>Фильмы, сериалы и аниме</strong></p><p><span id="mode">Гостевой список хранится в этом браузере.</span></p></section>
 <div class="bar"><div class="tabs" id="tabs"></div><div class="search" id="searchBox"><input id="query" type="search" placeholder="Поиск по названию" aria-label="Поиск по названию"></div><button class="primary" id="create">Добавить</button></div>
+<div class="friends"><button hidden id="compare">Сравнить с другом</button></div>
+<dialog id="comparison">
+ <div class="line"><h2>Сравнение оценок</h2><button class="close" aria-label="Закрыть"></button></div>
+ <form id="compareForm">
+  <label>Ссылка на публичный тир-лист<input id="friendURL" type="url" required placeholder="Вставь ссылку друга"></label>
+  <button class="primary">Сравнить</button>
+ </form>
+ <p class="note">Сравниваем по типу и названию. Повторы пропускаем. Твои оценки остаются у тебя.</p>
+ <p id="score" role="status"></p>
+ <div id="pairs"></div>
+</dialog>
 <div id="board"></div><footer><div id="usage" title="Оценка размера названий, идентификаторов и изображений без служебных данных браузера"></div>Перетащи карточку в другой тир или нажми на неё, чтобы изменить оценку</footer></main>
 <dialog id="editor"><form id="form"><div class="line"><h2 id="heading"></h2><button class="close" type="button" aria-label="Закрыть"></button></div>
 <label>Название<input id="nameField" required maxlength="120" placeholder="Например, Атака титанов" autofocus></label>
@@ -473,6 +492,8 @@ const localReady=start()
 localReady.catch(e=>{console.error(e);$('status').textContent='Хранилище недоступно';notify('Не удалось открыть список. Проверь настройки хранилища браузера.')})
 window.tierApp={
  localReady, guestPic,
+ ratings:()=>items,
+ isReady:()=>ready,
  guest:()=>request(db.transaction('cards').objectStore('cards').getAll()),
  mount(driver){
   cloud=driver
