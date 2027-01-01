@@ -23,8 +23,21 @@ button:disabled{opacity:.45;cursor:default}
 @media(max-width:600px){.tabs button{flex:auto;font-size:12px;padding:9px 2px}.tabs{gap:1px}.nav{gap:4px}.nav button{padding:3px 7px}.nav input{width:50px}.count{font-size:11px}}
 @media(max-width:950px){.bar{flex-wrap:wrap}.tabs{width:100%}.tabs button{flex:1}.search{flex:1;min-width:0}.search input{width:100%}}
 @media(max-width:600px){.tabs button{flex-direction:column;gap:2px;padding:6px 1px}.tabs small{font-size:11px}}
- .hero p+p{margin-top:7px;font-size:13px}.hero p strong{color:#f3eefc;font-weight:600}@media(max-width:600px){.logo{font-size:clamp(14px,4.4vw,20px);letter-spacing:-.5px;white-space:nowrap}.logo svg{width:24px}.status{font-size:10px;max-width:90px;gap:3px}header{gap:4px}.status svg{width:13px}.hero{padding-block:20px}}@media(max-width:370px){.status svg{display:none}.status{max-width:60px;font-size:9px}}</style>
-<header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button></header>
+ .hero p+p{margin-top:7px;font-size:13px}.hero p strong{color:#f3eefc;font-weight:600}@media(max-width:600px){.logo{font-size:clamp(14px,4.4vw,20px);letter-spacing:-.5px;white-space:nowrap}.logo svg{width:24px}.status{font-size:10px;max-width:90px;gap:3px}header{gap:4px}.status svg{width:13px}.hero{padding-block:20px}}@media(max-width:370px){.status svg{display:none}.status{max-width:60px;font-size:9px}}#accountPanel button:not(.close){width:100%;margin-top:10px}
+#identity{overflow-wrap:anywhere}
+@media(max-width:940px){header{flex-wrap:wrap;height:auto;padding:12px 0}.status{order:4;flex-basis:100%;max-width:none;font-size:12px}#account{padding:9px;font-size:13px}}
+</style>
+<header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
+<dialog id="accountPanel">
+ <div class="line"><h2>Аккаунт</h2><button class="close" aria-label="Закрыть"></button></div>
+ <p id="identity"></p>
+ <button id="login" class="primary">Войти через Google</button>
+ <div id="member" hidden>
+  <div id="features"></div>
+  <button id="logout">Выйти</button>
+ </div>
+ <p id="accountError" role="alert" class="danger"></p>
+</dialog>
 <main><section class="hero">
 <svg viewBox="0 0 1120 170" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
 <defs>
@@ -414,4 +427,4 @@ async function start(){
  indexList(list);ready=true;document.querySelector('main').inert=false;$('openBackup').disabled=false;saved()
 }
 start().catch(e=>{console.error(e);$('status').textContent='Хранилище недоступно';notify('Не удалось открыть список. Проверь настройки хранилища браузера.')})
-</script></html>
+</script><script type="module" src="./account.js"></script></html>
