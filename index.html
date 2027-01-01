@@ -1,11 +1,12 @@
 ﻿<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Personal Media Tierlist</title>
-<link rel="stylesheet" href="./board.css?v=102">
+<link rel="stylesheet" href="./board.css?v=103">
 <header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
 <dialog id="accountPanel">
  <div class="line"><h2>Аккаунт</h2><button class="close" aria-label="Закрыть"></button></div>
  <p id="identity"></p>
+ <p id="loginNote" class="note">Вход сохраняется в этом браузере. На чужом устройстве выйди из аккаунта после работы.</p>
  <button id="login" class="primary">Войти через Google</button>
  <div id="member" hidden>
   <form id="profileForm">
@@ -87,7 +88,7 @@
 <div id="undos" aria-live="polite"></div>
 <div id="notice" role="status" hidden></div>
 <script src="./board.js?v=102"></script>
-<script src="./gestures.js?v=102"></script>
+<script src="./gestures.js?v=103"></script>
 <script src="./editor.js"></script>
 <script src="./storage.js?v=102"></script>
-<script src="./backup.js?v=102"></script><script type="module" src="./account.js"></script></html>
+<script src="./backup.js?v=102"></script><script type="module" src="./account.js?v=103"></script></html>

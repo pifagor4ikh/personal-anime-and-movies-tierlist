@@ -30,7 +30,7 @@ with sync_playwright() as pw:
 
 connect()"""%("{uid:'"+user+"'}" if user else 'null'))
   assert 'connectDatabaseEmulator' in s and 'window.testUser = user' in s
-  p.route('**/account.js',lambda r:r.fulfill(body=s,content_type='text/javascript'))
+  p.route('**/account.js*',lambda r:r.fulfill(body=s,content_type='text/javascript'))
   p.goto(url)
   p.wait_for_function('window.testUser && !document.querySelector("main").inert && '+('document.querySelector("#status").textContent.includes("облаке")' if user else 'true'))
   return p
