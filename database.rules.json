@@ -8,11 +8,12 @@
           ".validate": "newData.hasChildren(['nickname','avatar','visible'])",
           "nickname": {".validate":"newData.isString() && newData.val().length > 0 && newData.val().length <= 32"},
           "avatar": {".validate":"newData.isNumber() && newData.val() >= 0 && newData.val() < 8"},
+          "shared": {".validate":"newData.isBoolean() && (newData.val() === false || newData.parent().child('visible').val() === true)"},
           "visible": {".validate":"newData.isBoolean()"},
           "$other": {".validate":false}
         },
         "cards": {
-          ".read": "auth != null && auth.uid === $uid",
+          ".read": "(auth != null && auth.uid === $uid) || (root.child('users').child($uid).child('profile').child('visible').val() === true && root.child('users').child($uid).child('profile').child('shared').val() === true)",
           "$id": {
             ".write": "auth != null && auth.uid === $uid",
             ".validate": "$id.matches(/^[a-f0-9-]{36}$/) && newData.hasChildren(['name','type','grade','pos','size'])",
@@ -26,7 +27,7 @@
         },
         "pics": {
           "$id": {
-            ".read": "auth != null && auth.uid === $uid",
+            ".read": "(auth != null && auth.uid === $uid) || (root.child('users').child($uid).child('profile').child('visible').val() === true && root.child('users').child($uid).child('profile').child('shared').val() === true)",
             ".write": "auth != null && auth.uid === $uid",
             ".validate": "$id.matches(/^[a-f0-9-]{36}$/) && newData.isString() && newData.val().length < 800000 && newData.val().beginsWith('data:image/jpeg;base64,')"
           }
