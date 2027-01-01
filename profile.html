@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
@@ -10,8 +10,16 @@ header{margin:18px 0;padding:24px;border-radius:20px;background:linear-gradient(
 h1{font-size:clamp(22px,5vw,36px);margin:0;overflow-wrap:anywhere}
 #face{font-size:40px}p{color:#cccbd9}button{cursor:pointer;color:inherit;background:#292a37;border:1px solid #56576b;border-radius:9px;padding:10px;font:inherit}
 [hidden]{display:none!important}
+
+.rank{display:flex;align-items:stretch;margin:8px 0;border-radius:14px;overflow:hidden;background:#1c1d25}
+.rank>b{display:grid;place-items:center;min-width:clamp(44px,9vw,88px);font-size:30px;color:#18171e}
+.strip{display:flex;gap:10px;padding:12px;overflow:auto;align-items:center;min-height:68px}
+figure{margin:0;flex:0 0 90px;overflow-wrap:anywhere;font-size:12px}
+figure img,figure strong{display:grid;place-items:center;width:90px;height:126px;border-radius:9px;object-fit:cover;background:#343049;font-size:36px;margin-bottom:5px}
+.strip button{flex:none}
 </style></head>
 <body><main><a id="home" href="./">‹ Personal Media Tierlist</a>
 <header hidden><span id="face"></span><h1></h1></header>
 <p id="message" role="status">Загрузка профиля…</p>
+<div id="list"></div>
 </main><script type="module" src="./public.js"></script></body></html>

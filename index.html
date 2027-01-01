@@ -33,6 +33,8 @@ button:disabled{opacity:.45;cursor:default}
 .toggle input{width:18px;height:18px;accent-color:#c1fa83;margin:0}
 .note,#profileMsg{font-size:13px;color:#bbbccc;margin:6px 0}
 #profileLink:not([hidden]),#profileMsg:not(:empty){display:block;margin-top:12px}
+#manualCopy{width:100%;margin-top:8px;min-height:84px;resize:vertical}
+#shareTools button{font-size:13px}
 </style>
 <header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
 <dialog id="accountPanel">
@@ -45,8 +47,15 @@ button:disabled{opacity:.45;cursor:default}
    <label>Ник<input id="nickname" maxlength="32" required placeholder="Твой ник"></label></div>
    <label class="toggle"><input id="visible" type="checkbox"> Публичный профиль</label>
    <p class="note">По ссылке будут видны ник и аватар. Имя и почта Google останутся скрыты.</p>
+   <label class="toggle"><input id="publishList" type="checkbox" disabled> Показывать мой тир-лист</label>
+   <p class="note">Любой по ссылке увидит все облачные оценки, постеры и будущие изменения. Список можно встроить на другой сайт.</p>
    <button class="primary" id="saveProfile" disabled>Сохранить профиль</button>
    <a id="profileLink" hidden target="_blank" rel="noopener noreferrer">Открыть профиль ↗</a>
+   <div id="shareTools" hidden>
+    <div class="line"><button type="button" id="copyLink">Копировать ссылку</button>
+    <button type="button" id="copyEmbed">Код для сайта</button></div>
+    <textarea id="manualCopy" readonly hidden aria-label="Скопируй этот текст"></textarea>
+   </div>
    <small id="profileMsg" role="status"></small>
   </form>
   <div id="features">
