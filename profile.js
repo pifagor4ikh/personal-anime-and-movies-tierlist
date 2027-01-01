@@ -1,5 +1,5 @@
 ﻿import {names,avatarURL,cropPNG} from './avatars.js'
-import {ref,onValue,set} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
+import {ref,onValue,update} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
 
 const el = id => document.getElementById(id)
 export function profile(db, uid) {
@@ -66,9 +66,15 @@ export function profile(db, uid) {
   const publish = el('publishList')
   const manual = el('manualCopy')
   share.hidden = manual.hidden = true
+  const discover = el('discover')
+  publish.onchange = () => {
+    discover.disabled = !publish.checked
+    if (discover.disabled) discover.checked = false
+  }
   el('visible').onchange = () => {
     publish.disabled = !el('visible').checked
     if (publish.disabled) publish.checked = false
+    publish.onchange()
   }
   async function copy(text) {
     try {
@@ -103,6 +109,8 @@ export function profile(db, uid) {
     link.hidden = !data.visible
     publish.disabled = !data.visible
     publish.checked = !!data.shared && !!data.visible
+    discover.disabled = !publish.checked
+    discover.checked = publish.checked && !!data.searchable
     share.hidden = !publish.checked
     manual.hidden = true
     save.disabled = false
@@ -119,7 +127,12 @@ export function profile(db, uid) {
     save.disabled = true
     msg.textContent = 'Сохранение…'
     try {
-      await set(target, {nickname, avatar, avatarPng, visible, shared:visible && publish.checked})
+      const shared = visible && publish.checked
+      const searchable = shared && discover.checked
+      await update(ref(db), {
+        ['users/'+uid+'/profile']: {nickname, avatar, avatarPng, visible, shared, searchable},
+        ['nicknames/'+uid]: searchable ? nickname.toLowerCase() : null
+      })
       if (active) msg.textContent = visible ? 'Профиль опубликован.' : 'Профиль закрыт.'
     } catch {
       if (active) msg.textContent = 'Не удалось сохранить профиль.'
@@ -140,7 +153,7 @@ export function profile(db, uid) {
     link.hidden=manual.hidden=share.hidden=true
     form.reset()
     manual.value=file.value=info.textContent=msg.textContent=''
-    form.oninput=form.onsubmit=file.onchange=el('visible').onchange=null
+    form.oninput=form.onsubmit=file.onchange=el('visible').onchange=publish.onchange=null
     for(const id of ['copyLink','copyEmbed','uploadAvatar'])el(id).onclick=null
   }
 }

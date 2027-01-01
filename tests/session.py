@@ -16,8 +16,8 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     def start():
         ctx=pw.chromium.launch_persistent_context(folder,channel='chrome',headless=True)
         ctx.route('**/account.js*',lambda r:r.fulfill(body=source,content_type='text/javascript'))
-        ctx.route('**/cloud.js',lambda r:r.fulfill(body='export async function switchList(){}',content_type='text/javascript'))
-        ctx.route('**/comparison.js',lambda r:r.fulfill(body='export function setupCompare(){return ()=>{}}',content_type='text/javascript'))
+        ctx.route('**/cloud.js*',lambda r:r.fulfill(body='export async function switchList(){}',content_type='text/javascript'))
+        ctx.route('**/comparison.js*',lambda r:r.fulfill(body='export function setupCompare(){return ()=>{}}',content_type='text/javascript'))
         p=ctx.pages[0]
         p.set_default_timeout(12000)
         p.goto(url)

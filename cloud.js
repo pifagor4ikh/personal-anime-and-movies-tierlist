@@ -1,6 +1,6 @@
 ﻿import {getDatabase, ref, get, update, onValue, onChildAdded, onChildChanged, onChildRemoved} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
 
-import {profile} from './profile.js'
+import {profile} from './profile.js?v=105'
 
 const ui = window.tierApp
 const el = id => document.getElementById(id)

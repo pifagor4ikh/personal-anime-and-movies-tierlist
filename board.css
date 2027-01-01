@@ -893,3 +893,14 @@ button:disabled {
     font-size: 16px;
   }
 }
+
+.friendMatch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #ffffff18;
+}
+.friendMatch img { width: 40px; height: 40px; border-radius: 50%; }
+.friendMatch a { flex: 1; color: #decfff; overflow-wrap: anywhere; }
+#pairs .friendMatch button { width: auto; margin: 0; padding: 8px 12px; }
