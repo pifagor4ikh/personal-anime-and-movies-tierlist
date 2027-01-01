@@ -8,7 +8,7 @@
 main{width:min(1040px,94%);margin:24px auto}a{color:#c1fa83;text-decoration:none}
 header{margin:18px 0;padding:24px;border-radius:20px;background:linear-gradient(110deg,#242039,#544684);display:flex;align-items:center;gap:18px}
 h1{font-size:clamp(22px,5vw,36px);margin:0;overflow-wrap:anywhere}
-#face{font-size:40px}p{color:#cccbd9}button{cursor:pointer;color:inherit;background:#292a37;border:1px solid #56576b;border-radius:9px;padding:10px;font:inherit}
+#face{width:76px;height:76px;flex:none;border-radius:50%;background:#35314f}p{color:#cccbd9}button{cursor:pointer;color:inherit;background:#292a37;border:1px solid #56576b;border-radius:9px;padding:10px;font:inherit}
 [hidden]{display:none!important}
 
 .rank{display:flex;align-items:stretch;margin:8px 0;border-radius:14px;overflow:hidden;background:#1c1d25}
@@ -19,7 +19,7 @@ figure img,figure strong{display:grid;place-items:center;width:90px;height:126px
 .strip button{flex:none}
 </style></head>
 <body><main><a id="home" href="./">‹ Personal Media Tierlist</a>
-<header hidden><span id="face"></span><h1></h1></header>
+<header hidden><img id="face" alt="Аватар"><h1></h1></header>
 <p id="message" role="status">Загрузка профиля…</p>
 <a id="compareLink" hidden>Сравнить с моим тир-листом →</a><div id="list"></div>
 </main><script type="module" src="./public.js"></script></body></html>

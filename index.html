@@ -43,6 +43,15 @@ button:disabled{opacity:.45;cursor:default}
 #pairs th:first-child{width:60%}
 #pairs small{display:block;color:#b9b9cf}
 #pairs button{margin-top:12px}
+#avatars{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:12px 0 4px}
+#avatarPreview,#avatars img,#account img{border-radius:50%;display:block;background:#38364e}
+#avatarPreview{flex:none}
+#accountPanel #avatars button{border:2px solid transparent;border-radius:50%;padding:1px;margin:0;background:transparent}
+#accountPanel #avatars button[aria-pressed=true]{border-color:#c1fa83}
+#avatars img{width:100%;aspect-ratio:1}
+#account img{width:26px;height:26px}
+#account:has(img){padding:6px 10px;gap:7px}
+@media(max-width:500px){#avatars{grid-template-columns:repeat(4,1fr);gap:7px 12px}#account:has(img){font-size:0;gap:0;padding:5px}}
 </style>
 <header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
 <dialog id="accountPanel">
@@ -51,8 +60,12 @@ button:disabled{opacity:.45;cursor:default}
  <button id="login" class="primary">Войти через Google</button>
  <div id="member" hidden>
   <form id="profileForm">
-   <div class="line"><label>Аватар<select id="avatar"><option>🍿</option><option>🎬</option><option>🐈</option><option>🚀</option><option>🌙</option><option>🐼</option><option>🦊</option><option>🎮</option></select></label>
+   <div class="line"><img id="avatarPreview" width="72" height="72" alt="Аватар">
    <label>Ник<input id="nickname" maxlength="32" required placeholder="Твой ник"></label></div>
+   <div id="avatars" role="group" aria-label="Выбери аватар"></div>
+   <input id="avatarFile" type="file" accept="image/png,.png" hidden>
+   <button id="uploadAvatar" type="button">Загрузить свой PNG</button>
+   <p class="note" id="avatarInfo" role="status">До 10 МБ · квадратная обрезка по центру</p>
    <label class="toggle"><input id="visible" type="checkbox"> Публичный профиль</label>
    <p class="note">По ссылке будут видны ник и аватар. Имя и почта Google останутся скрыты.</p>
    <label class="toggle"><input id="publishList" type="checkbox" disabled> Показывать мой тир-лист</label>

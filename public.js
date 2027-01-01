@@ -1,4 +1,5 @@
-﻿import {config,sdk} from './config.js'
+﻿import {avatarURL} from './avatars.js'
+import {config,sdk} from './config.js'
 
 const el = id => document.getElementById(id)
 const header = document.querySelector('header')
@@ -33,7 +34,7 @@ async function load() {
     if (!p?.visible) return unavailable()
     header.hidden = false
     document.querySelector('h1').textContent = p.nickname
-    el('face').textContent = ['🍿','🎬','🐈','🚀','🌙','🐼','🦊','🎮'][p.avatar] || '🍿'
+    el('face').src = avatarURL(p)
     if (!p.shared) {
       clearList()
       el('message').textContent = 'Пользователь не опубликовал тир-лист.'

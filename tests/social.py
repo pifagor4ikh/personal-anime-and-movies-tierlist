@@ -51,6 +51,12 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
  print('sync, isolation, cover, drag OK')
  a.click('#account')
  a.fill('#nickname','Тестовый зритель')
+ a.locator('#avatars button').nth(2).click()
+ assert a.locator('#avatars button').nth(2).get_attribute('aria-pressed')=='true'
+ a.set_input_files('#avatarFile',dict(name='icon.png',mimeType='image/png',buffer=b'bad file'))
+ a.wait_for_function("document.querySelector('#avatarInfo').textContent.includes('корректный')")
+ a.set_input_files('#avatarFile',dict(name='icon.png',mimeType='image/png',buffer=a.locator('#avatarPreview').screenshot()))
+ a.wait_for_function("document.querySelector('#avatarPreview').naturalWidth===192")
  a.click('#saveProfile')
  a.wait_for_function("document.querySelector('#profileMsg').textContent.includes('закрыт')")
  assert d.evaluate("readPath('users/"+uid+"/profile')")==False
@@ -82,6 +88,7 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
  visitor.goto('http://localhost:%s/'%host.server_port)
  frame=visitor.frame_locator('iframe')
  frame.locator('figure img').wait_for()
+ frame.locator('#face[src^="data:image/png"]').wait_for()
  assert frame.locator('figcaption').inner_text()=='Матрица'
  assert not frame.locator('input').count()
  assert not d.evaluate("putPath('users/"+uid+"/cards',null)")
@@ -94,9 +101,11 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
  assert '0%' in d.locator('#score').inner_text()
  assert d.locator('#pairs td').last.inner_text()=='S'
  d.click('#comparison .close')
+ a.locator('#avatars button').nth(4).click()
  a.uncheck('#publishList');a.click('#saveProfile')
  frame.locator('figure').first.wait_for(state='detached')
- print('revoked OK')
+ frame.locator('#face[src^="data:image/svg"]').wait_for()
+ print('revoked, custom PNG and preset OK')
 
 
  d.click('#compare');d.click('#compareForm button')
