@@ -399,9 +399,9 @@ async function edit(g,a){
  if(busy)return
  try{original=a?.size?await getPic(a.id):''}catch{notify('Не удалось открыть карточку');return}
  job++;editing=a;$('form').reset();$('save').disabled=false;$('error').textContent='';$('heading').textContent=a?'Изменить карточку':'Добавить в тир-лист';$('remove').hidden=!a
- $('kindField').hidden=!a && filter===0
+ $('kindField').hidden=!a
  $('correctKind').hidden=true
- $('nameField').value=a?.name||'';$('kind').value=a?.type||(filter?types[filter]:'Без типа');$('tier').value=g;$('kind').onchange();showPic(original);$('editor').showModal()
+ $('nameField').value=a?.name||'';$('kind').value=a?.type||'Без типа';$('tier').value=g;$('kind').onchange();showPic(original);$('editor').showModal()
 }
 $('clearPic').onclick=()=>{job++;$('save').disabled=false;showPic('');$('poster').value=''}
 $('poster').onchange=async e=>{
