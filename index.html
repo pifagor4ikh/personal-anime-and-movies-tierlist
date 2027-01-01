@@ -33,7 +33,10 @@ button:disabled{opacity:.45;cursor:default}
  <p id="identity"></p>
  <button id="login" class="primary">Войти через Google</button>
  <div id="member" hidden>
-  <div id="features"></div>
+  <div id="features">
+   <p id="syncState" role="status"></p>
+   <button id="copyGuest" disabled>Скопировать гостевой список</button>
+  </div>
   <button id="logout">Выйти</button>
  </div>
  <p id="accountError" role="alert" class="danger"></p>
@@ -52,7 +55,7 @@ button:disabled{opacity:.45;cursor:default}
 <path fill="#312e54" d="M450 170L550 79 701 129 736 128 867 170M745 170L933 133 1022 94 1120 81V170"/>
 <g fill="#16172d"><g id="trees"/><path d="M790 170L857 144 900 138 919 132 971 134 1070 97 1120 78V170M0 80L400 110 750 170H0Z"/>
 <path d="M923 136Q915 123 924 109L923 98 930 103 937 103 943 97 942 111Q951 124 944 137Z"/><path d="M940 132Q952 138 962 128T975 124" stroke="#16172d" fill="none" stroke-width="4" stroke-linecap="round"/></g></svg>
-<h1>Мой тир-лист</h1><p><strong>Фильмы, сериалы и аниме</strong></p><p>У каждого свой тир-лист. Оценки и постеры хранятся в этом браузере.</p></section>
+<h1>Мой тир-лист</h1><p><strong>Фильмы, сериалы и аниме</strong></p><p><span id="mode">Гостевой список хранится в этом браузере.</span></p></section>
 <div class="bar"><div class="tabs" id="tabs"></div><div class="search" id="searchBox"><input id="query" type="search" placeholder="Поиск по названию" aria-label="Поиск по названию"></div><button class="primary" id="create">Добавить</button></div>
 <div id="board"></div><footer><div id="usage" title="Оценка размера названий, идентификаторов и изображений без служебных данных браузера"></div>Перетащи карточку в другой тир или нажми на неё, чтобы изменить оценку</footer></main>
 <dialog id="editor"><form id="form"><div class="line"><h2 id="heading"></h2><button class="close" type="button" aria-label="Закрыть"></button></div>
@@ -65,7 +68,7 @@ button:disabled{opacity:.45;cursor:default}
 <label>Постер (по желанию)<input type="file" id="poster" accept="image/*"></label>
 <div class="line" id="picture" hidden><img id="preview" alt="Постер"><button type="button" id="clearPic">Убрать постер</button></div>
 <p id="error" class="danger"></p><div class="line"><button class="danger" type="button" id="remove">Удалить</button><button class="primary" id="save">Сохранить</button></div></form></dialog>
-<dialog id="backup"><div class="line"><h2>Резервная копия</h2><button class="close" aria-label="Закрыть"></button></div><p>Список хранится в этом браузере. Перед переносом HTML или очисткой данных скачай копию вместе с постерами.</p><button id="download" class="primary">Скачать копию</button><button id="upload">Восстановить из файла</button><input hidden type="file" id="restore" accept=".json"><p id="issue" class="danger"></p></dialog>
+<dialog id="backup"><div class="line"><h2>Резервная копия</h2><button class="close" aria-label="Закрыть"></button></div><p><span id="backupHint">Список хранится в этом браузере.</span> Перед переносом HTML или очисткой данных скачай копию вместе с постерами.</p><button id="download" class="primary">Скачать копию</button><button id="upload">Восстановить из файла</button><input hidden type="file" id="restore" accept=".json"><p id="issue" class="danger"></p></dialog>
 <div id="notice" role="status" hidden></div>
 <script>
 const $=id=>document.getElementById(id), grades=[['S','Шедевр','#ff898b'],['A','Отлично','#ffb67c'],['B','Хорошо','#ffdf83'],['C','Нормально','#9de5ae'],['D','Слабо','#8dc9ff'],['F','Провал','#c3a6fa']],types=['Все','Сериал','Аниме','Фильм']
@@ -79,7 +82,8 @@ grades.forEach(([g,label])=>$('tier').add(new Option(g+' · '+label,g)))
 let items=[],filter=0,editing,photo='',drag,db,timer,ready=false,version=0
 function notify(t){clearTimeout(timer);$('notice').hidden=false;$('notice').textContent=t;timer=setTimeout(()=>$('notice').hidden=true,3200)}
 function failed(){ $('status').textContent='Не сохранено';$('status').style.color='#ff9999';notify('Не удалось сохранить. Скачай резервную копию.')}
-function saved(){ $('status').style.color='';$('status').innerHTML=icon('check')+'Сохранено локально'}
+let cloud=null
+function saved(){if(cloud)return cloud.status(); $('status').style.color='';$('status').innerHTML=icon('check')+'Сохранено локально'}
 const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})
 function write(stores,fn){
  return new Promise((ok,no)=>{
@@ -91,9 +95,10 @@ function write(stores,fn){
 const bytes=p=>p?Math.floor((p.length-23)*.75)-(p.endsWith('==')?2:p.endsWith('=')?1:0):0
 const fold=s=>s.toLowerCase().replaceAll('ё','е')
 function meta(a,pos){return {id:a.id,name:a.name,grade:a.grade,type:a.type,pos,size:bytes(a.photo),key:fold(a.name)}}
-const getPic=id=>request(db.transaction('pics').objectStore('pics').get(id))
+const guestPic=id=>request(db.transaction('pics').objectStore('pics').get(id))
 const pages={},views={},rows={},counts=types.map(()=>0),byGrade={}
 let total=0,searchTimer,query='',busy=false
+const getPic=id=>cloud?cloud.picture(id):guestPic(id)
 function measure(a,d){
  counts[0]+=d;counts[types.indexOf(a.type)]+=d
  total+=d*(a.size+new TextEncoder().encode(a.name+a.id+a.type+a.grade).length)
@@ -161,6 +166,7 @@ let previous=limit()
 addEventListener('resize',()=>{if(previous!==limit()){for(const [g] of grades){pages[g]=Math.floor(pages[g]*previous/limit());if(views[g])draw(g)}previous=limit()}})
 async function change(old,a,pic,before){
  if(busy||!ready)return
+ if(cloud&&old&&!items.includes(old)){notify('Список изменился. Открой карточку заново.');$('editor').close();return}
  busy=true;$('status').textContent='Сохранение…'
  const reposition=a&&(!old||before!==undefined||a.grade!==old.grade)
  let idx=items.length,rebalance=false
@@ -171,12 +177,23 @@ async function change(old,a,pic,before){
  if(a.pos===left||a.pos===right){rebalance=true;a.pos=idx*1024+512}
  }else if(a)a.pos=old.pos
  try{
+ if(cloud){
+  const driver=cloud
+  await driver.change({old,a,pic,rebalance})
+  if(driver!==cloud)return
+  $('editor').close()
+  if(a&&(!matches(a)||!a.key.includes(query))){filter=0;$('query').value=''}
+  cloud.paint(a?.id)
+  return
+ }
  await write(pic===undefined&&a?['cards']:['cards','pics'],(cards,pics)=>{
  if(rebalance)items.forEach((x,i)=>cards.put({...x,pos:(i+1)*1024}))
  if(a){cards.put(a);if(pic!==undefined){if(pic)pics.put(pic,a.id);else pics.delete(a.id)}}
  else{cards.delete(old.id);pics.delete(old.id)}
  })
- }catch{busy=false;$('status').textContent='Ошибка записи';const msg='Изменение не сохранено. Проверь свободное место.';if($('editor').open)$('error').textContent=msg;else notify(msg);return}
+ }catch{
+ if(cloud){cloud.paint();const msg='Изменение не сохранено в облаке. Проверь подключение и повтори.';if($('editor').open)$('error').textContent=msg;else notify(msg);return}
+ busy=false;$('status').textContent='Ошибка записи';const msg='Изменение не сохранено. Проверь свободное место.';if($('editor').open)$('error').textContent=msg;else notify(msg);return}
  if(rebalance)items.forEach((x,i)=>x.pos=(i+1)*1024)
  if(old){
  const i=items.indexOf(old);items.splice(i,1);if(i<idx)idx--
@@ -324,6 +341,7 @@ $('form').onsubmit=async e=>{
 $('remove').onclick=()=>{if(confirm('Удалить «'+editing.name+'»?'))change(editing)}
 $('openBackup').onclick=()=>{if(!busy){$('issue').textContent='';$('backup').showModal()}}
 function lock(value){
+ if(cloud&&!value)cloud.paint()
  busy=value
  $('backup').querySelectorAll('button').forEach(b=>b.disabled=value)
  $('backup').oncancel=e=>{if(busy)e.preventDefault()}
@@ -337,7 +355,7 @@ $('download').onclick=async()=>{
  $('issue').textContent='Подготовка копии… '+i+' / '+items.length
  const batch=items.slice(i,i+64),store=db.transaction('pics').objectStore('pics')
  const lines=await Promise.all(batch.map(async({name,grade,type,id},j)=>{
- const photo=await request(store.get(id))||''
+ const photo=(cloud?await cloud.picture(id):await request(store.get(id)))||''
  return (i+j?',':'')+JSON.stringify({name,grade,type,photo})+'\n'
  }))
  parts.push(new Blob(lines))
@@ -426,5 +444,34 @@ async function start(){
  const list=await request(db.transaction('cards').objectStore('cards').getAll())
  indexList(list);ready=true;document.querySelector('main').inert=false;$('openBackup').disabled=false;saved()
 }
-start().catch(e=>{console.error(e);$('status').textContent='Хранилище недоступно';notify('Не удалось открыть список. Проверь настройки хранилища браузера.')})
+const localReady=start()
+localReady.catch(e=>{console.error(e);$('status').textContent='Хранилище недоступно';notify('Не удалось открыть список. Проверь настройки хранилища браузера.')})
+window.tierApp={
+ localReady, guestPic,
+ guest:()=>request(db.transaction('cards').objectStore('cards').getAll()),
+ mount(driver){
+  cloud=driver
+  ready=false
+  $('editor').close();$('backup').close()
+  $('upload').hidden=!!driver
+  $('backupHint').textContent=driver?'Копия содержит облачный список. Для восстановления файла выйди в гостевой режим.':'Список хранится в этом браузере.'
+  $('mode').textContent=driver?'Облачный список · гостевые карточки остаются на устройстве.':'Гостевой список хранится в этом браузере.'
+  $('query').value='';filter=0
+  indexList([])
+  document.querySelector('main').inert=true
+  $('openBackup').disabled=true
+ },
+ show(list,focus){
+  const keep={...pages}
+  indexList(list)
+  for(const [g] of grades){pages[g]=keep[g];refresh(g,focus&&focus.grade===g?focus:null)}
+  ready=true
+  document.querySelector('main').inert=false
+  $('openBackup').disabled=false
+  saved()
+ },
+ get busy(){return busy},
+ set busy(v){busy=v},
+ notify
+}
 </script><script type="module" src="./account.js"></script></html>
