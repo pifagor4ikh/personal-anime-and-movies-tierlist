@@ -51,16 +51,17 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
  a.route('https://static.tvmaze.com/test.png',lambda r:r.fulfill(body=poster,content_type='image/png'))
  a.route('https://upload.wikimedia.org/test.png',lambda r:r.fulfill(body=poster,content_type='image/png'))
  a.route('https://api.tvmaze.com/search/**',lambda r:r.fulfill(json=[
-  dict(show=dict(id=i,name='Example',image=dict(medium='https://static.tvmaze.com/test.png'),language=lang,type=genre))
+  dict(show=dict(id=i,name='Example',premiered='2020-04-04',image=dict(medium='https://static.tvmaze.com/test.png'),language=lang,type=genre))
   for i,(lang,genre) in enumerate([('Japanese','Animation'),('English','Scripted')])]))
  a.route('https://en.wikipedia.org/w/api.php**',lambda r:r.fulfill(json=dict(query=dict(pages={
   '1':dict(title='Example (film)',description='2021 film',index=1,original=dict(width=200,height=300,source='https://upload.wikimedia.org/test.png'))
  }))))
  for kind in ['Фильм','Аниме','Сериал']:
-  a.fill('#nameField','Example')
+  a.fill('#nameField','exam')
   a.click('#find')
   a.locator('[data-kind="'+kind+'"]').click()
   a.wait_for_function("document.querySelector('#save').disabled===false")
+  assert a.input_value('#nameField')=='Example'
   assert a.input_value('#kind')==kind and a.locator('#kind').is_hidden()
  a.click('#correctKind')
  assert a.locator('#kind').is_visible()

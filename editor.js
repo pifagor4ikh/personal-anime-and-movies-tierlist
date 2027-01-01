@@ -98,13 +98,15 @@ $('find').onclick = async () => {
       showCount++
       offer(
         url,
-        show.name + (show.premiered ? ' · ' + show.premiered.slice(0, 4) : ''),
+        show.name,
+        show.premiered?.slice(0, 4),
         show.language === 'Japanese' && show.type === 'Animation' ? 'Аниме' : 'Сериал',
         rank(show.name, q),
       )
     }
   }
-  function offer(url, label, kind, priority) {
+  function offer(url, title, year, kind, priority) {
+    const label = title + (year && !title.includes(year) ? ' · ' + year : '')
     const btn = document.createElement('button'),
       img = document.createElement('img')
     btn.type = 'button'
@@ -131,6 +133,10 @@ $('find').onclick = async () => {
           return r.blob()
         },
         () => {
+          const field = $('nameField')
+          if (!editing && field.value.trim() === name && title.trim()) {
+            field.value = title.trim().slice(0, field.maxLength).replace(/[\uD800-\uDBFF]$/, '')
+          }
           if (autoSearch || (!editing && kind === 'Аниме')) $('kind').value = kind
           $('autoHelp').hidden = true
           $('correctKind').hidden = !$('kindField').hidden
@@ -194,7 +200,7 @@ $('find').onclick = async () => {
       const year = info.match(/\b(?:18|19|20)\d{2}\b/)?.[0]
       const label = x.title.replace(/\s*\([^)]*(?:фильм|film)[^)]*\)$/i, '')
       seen.add(url)
-      offer(url, label + (year && !label.includes(year) ? ' · ' + year : ''), 'Фильм', rank(label, q))
+      offer(url, label, year, 'Фильм', rank(label, q))
       if (++filmCount === 8) break
     }
   }
