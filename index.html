@@ -26,6 +26,13 @@ button:disabled{opacity:.45;cursor:default}
  .hero p+p{margin-top:7px;font-size:13px}.hero p strong{color:#f3eefc;font-weight:600}@media(max-width:600px){.logo{font-size:clamp(14px,4.4vw,20px);letter-spacing:-.5px;white-space:nowrap}.logo svg{width:24px}.status{font-size:10px;max-width:90px;gap:3px}header{gap:4px}.status svg{width:13px}.hero{padding-block:20px}}@media(max-width:370px){.status svg{display:none}.status{max-width:60px;font-size:9px}}#accountPanel button:not(.close){width:100%;margin-top:10px}
 #identity{overflow-wrap:anywhere}
 @media(max-width:940px){header{flex-wrap:wrap;height:auto;padding:12px 0}.status{order:4;flex-basis:100%;max-width:none;font-size:12px}#account{padding:9px;font-size:13px}}
+#profileForm{border-block:1px solid #444453;padding:0 0 15px}
+#profileForm label{margin:6px 0}
+#profileForm label:last-child{flex:2}
+.toggle{display:flex;align-items:center;gap:8px;padding:4px 0}
+.toggle input{width:18px;height:18px;accent-color:#c1fa83;margin:0}
+.note,#profileMsg{font-size:13px;color:#bbbccc;margin:6px 0}
+#profileLink:not([hidden]),#profileMsg:not(:empty){display:block;margin-top:12px}
 </style>
 <header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
 <dialog id="accountPanel">
@@ -33,6 +40,15 @@ button:disabled{opacity:.45;cursor:default}
  <p id="identity"></p>
  <button id="login" class="primary">Войти через Google</button>
  <div id="member" hidden>
+  <form id="profileForm">
+   <div class="line"><label>Аватар<select id="avatar"><option>🍿</option><option>🎬</option><option>🐈</option><option>🚀</option><option>🌙</option><option>🐼</option><option>🦊</option><option>🎮</option></select></label>
+   <label>Ник<input id="nickname" maxlength="32" required placeholder="Твой ник"></label></div>
+   <label class="toggle"><input id="visible" type="checkbox"> Публичный профиль</label>
+   <p class="note">По ссылке будут видны ник и аватар. Имя и почта Google останутся скрыты.</p>
+   <button class="primary" id="saveProfile" disabled>Сохранить профиль</button>
+   <a id="profileLink" hidden target="_blank" rel="noopener noreferrer">Открыть профиль ↗</a>
+   <small id="profileMsg" role="status"></small>
+  </form>
   <div id="features">
    <p id="syncState" role="status"></p>
    <button id="copyGuest" disabled>Скопировать гостевой список</button>
