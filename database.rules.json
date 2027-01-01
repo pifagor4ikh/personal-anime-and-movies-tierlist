@@ -8,6 +8,7 @@
           ".validate": "newData.hasChildren(['nickname','avatar','visible'])",
           "nickname": {".validate":"newData.isString() && newData.val().length > 0 && newData.val().length <= 32"},
           "avatar": {".validate":"newData.isNumber() && newData.val() >= 0 && newData.val() < 8"},
+          "avatarPng": {".validate":"newData.isString() && newData.val().length <= 210000 && newData.val().beginsWith('data:image/png;base64,iVBORw0KGgo')"},
           "shared": {".validate":"newData.isBoolean() && (newData.val() === false || newData.parent().child('visible').val() === true)"},
           "visible": {".validate":"newData.isBoolean()"},
           "$other": {".validate":false}

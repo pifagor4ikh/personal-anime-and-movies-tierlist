@@ -1,4 +1,5 @@
-﻿import {ref,onValue,set} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
+﻿import {names,avatarURL,cropPNG} from './avatars.js'
+import {ref,onValue,set} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js'
 
 const el = id => document.getElementById(id)
 export function profile(db, uid) {
@@ -9,6 +10,55 @@ export function profile(db, uid) {
   const msg = el('profileMsg')
   let active = true
   form.reset()
+  const file = el('avatarFile')
+  const info = el('avatarInfo')
+  const gallery = el('avatars')
+  const badge = new Image()
+  badge.alt = ''
+  el('account').setAttribute('aria-label','Профиль')
+  el('account').prepend(badge)
+  let avatar=0, avatarPng=null, request=0, loaded=false
+  function select(index, png=null) {
+    request++
+    avatar=index
+    avatarPng=png
+    el('avatarPreview').src = avatarURL({avatar,avatarPng})
+    Array.from(gallery.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(!png && i===index)))
+    info.textContent = 'До 10 МБ · квадратная обрезка по центру'
+    save.disabled = !loaded
+  }
+  gallery.replaceChildren(...names.map((name,i)=>{
+    const button=document.createElement('button')
+    const img=new Image()
+    img.src=avatarURL({avatar:i})
+    img.alt=button.title=name
+    button.type='button'
+    button.onclick=()=>{select(i);msg.textContent=''}
+    button.append(img)
+    return button
+  }))
+  select(0)
+  el('uploadAvatar').onclick=()=>file.click()
+  file.onchange=async()=>{
+    const chosen=file.files[0]
+    if(!chosen)return
+    file.value=''
+    const id=++request
+    save.disabled=true
+    info.textContent='Обработка PNG…'
+    try {
+      const png=await cropPNG(chosen)
+      if(active && id===request) {
+        select(avatar,png)
+        info.textContent='Проверь обрезку и сохрани профиль.'
+      }
+    } catch {
+      if(active && id===request){
+        info.textContent='Выбери корректный PNG до 10 МБ и 25 мегапикселей.'
+        save.disabled=!loaded
+      }
+    }
+  }
   link.hidden = save.disabled = true
   link.href = new URL('./profile.html?id='+encodeURIComponent(uid),location.href)
   msg.textContent = ''
@@ -44,7 +94,9 @@ export function profile(db, uid) {
   const stop = onValue(target, snap => {
     const data = snap.val() || {}
     el('nickname').value = data.nickname || ''
-    el('avatar').selectedIndex = data.avatar ?? 0
+    loaded=true
+    select(data.avatar ?? 0,data.avatarPng || null)
+    badge.src=avatarURL(data)
     el('visible').checked = !!data.visible
     link.hidden = !data.visible
     publish.disabled = !data.visible
@@ -65,7 +117,7 @@ export function profile(db, uid) {
     save.disabled = true
     msg.textContent = 'Сохранение…'
     try {
-      await set(target, {nickname, avatar:el('avatar').selectedIndex, visible, shared:visible && publish.checked})
+      await set(target, {nickname, avatar, avatarPng, visible, shared:visible && publish.checked})
       if (active) msg.textContent = visible ? 'Профиль опубликован.' : 'Профиль закрыт.'
     } catch {
       if (active) msg.textContent = 'Не удалось сохранить профиль.'
@@ -73,5 +125,5 @@ export function profile(db, uid) {
       if (active) save.disabled = false
     }
   }
-  return () => { active = false; stop(); form.reset(); link.hidden = true }
+  return () => { active = false; badge.remove(); el('account').removeAttribute('aria-label'); stop(); form.reset(); link.hidden = true }
 }
