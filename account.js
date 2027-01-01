@@ -1,4 +1,4 @@
-import {config,sdk} from './config.js'
+﻿import {config,sdk} from './config.js'
 const el = id => document.getElementById(id)
 const panel = el('accountPanel')
 const button = el('account')
@@ -31,9 +31,11 @@ async function connect() {
   el('login').onclick = () => run(el('login'), () =>
     api.signInWithPopup(auth, new api.GoogleAuthProvider()))
   el('logout').onclick = () => run(el('logout'), () => api.signOut(auth))
+  const {setupCompare} = await import('./comparison.js')
+  const compare = setupCompare(app)
   const {switchList} = await import('./cloud.js')
   api.onAuthStateChanged(auth, user => {
-    switchList(app, user).catch(() => {
+    switchList(app, user).then(()=>compare(user)).catch(() => {
       el('accountError').textContent = 'Облако недоступно. Выйди, чтобы вернуться к гостевому списку.'
     })
     button.textContent = user ? 'Профиль' : 'Войти'

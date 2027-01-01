@@ -12,6 +12,7 @@ if (embed) {
 }
 let stopList, version = 0
 function clearList() {
+  el('compareLink').hidden = true
   version++
   stopList?.()
   stopList = null
@@ -54,6 +55,8 @@ load().catch(unavailable)
 
 function showList(rows, readPhoto) {
   const turn = ++version
+  el('compareLink').href = './?compare='+encodeURIComponent(uid)
+  el('compareLink').hidden = embed || !rows.length
   const root = el('list')
   root.replaceChildren()
   el('message').textContent = rows.length ? 'Оценок — '+rows.length : 'Пока нет оценок.'
