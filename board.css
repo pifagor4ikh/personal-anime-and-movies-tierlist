@@ -503,25 +503,6 @@ a {
   display: flex;
   flex-direction: column;
 }
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #cccddd;
-  padding: 0 0 10px;
-}
-.nav input {
-  width: 68px;
-  padding: 5px;
-  text-align: center;
-}
-.nav button {
-  font: 22px/1 Arial;
-  padding: 3px 13px;
-  background: #282935;
-}
 button:disabled {
   opacity: 0.45;
   cursor: default;
@@ -538,15 +519,6 @@ button:disabled {
   }
   .tabs {
     gap: 1px;
-  }
-  .nav {
-    gap: 4px;
-  }
-  .nav button {
-    padding: 3px 7px;
-  }
-  .nav input {
-    width: 50px;
   }
   .count {
     font-size: 11px;

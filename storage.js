@@ -109,7 +109,7 @@ window.tierApp = {
     $('openBackup').disabled = true
   },
   show(list, focus) {
-    indexList(list, { ...pages }, focus)
+    indexList(list, focus)
     ready = true
     document.querySelector('main').inert = false
     $('openBackup').disabled = false
@@ -137,12 +137,12 @@ window.tierApp = {
     if (focus && (!matches(focus) || !focus.key.includes(query))) {
       filter = 0
       $('query').value = ''
-      render({}, focus)
+      render()
       return
     }
     stats()
     if (focus) dirty.add(focus.grade)
-    for (const g of dirty) refresh(g, focus?.grade === g ? focus : null)
+    for (const g of dirty) refresh(g)
   },
   get busy() {
     return busy
