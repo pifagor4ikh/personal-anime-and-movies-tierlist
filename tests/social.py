@@ -121,12 +121,17 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
  assert 'embed=1' in embed
  a.click('#accountPanel .close')
  a.click('#shareBoard')
- assert a.evaluate('window.copied')==url+'profile.html?id='+uid
+ short=a.evaluate('window.copied')
+ assert short.startswith('https://pmtier.web.app/'),short
+ code=short.split('/')[-1]
+ assert d.evaluate("readPath('links/"+code+"')")==uid
+ assert not d.evaluate("readPath('links')")
+ assert not d.evaluate("putPath('links/"+code+"','wrong')")
  assert a.is_visible('#notice') and not a.is_visible('#accountPanel')
  a.evaluate('() => {navigator.clipboard.writeText=()=>Promise.reject(Error())}')
  a.click('#shareBoard')
  a.wait_for_selector('#manualCopy')
- assert a.input_value('#manualCopy')==url+'profile.html?id='+uid
+ assert a.input_value('#manualCopy')==short
  print('share button, closed profile and manual copy OK')
  visitor=b.new_page()
  visitor.set_default_timeout(10000)
@@ -151,7 +156,7 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
  assert not d.evaluate("putPath('users/"+uid+"/cards',null)")
  print('third party iframe OK')
  add(d,'Матрица','B')
- d.click('#compare');d.fill('#friendURL',url+'profile.html?id='+uid)
+ d.click('#compare');d.fill('#friendURL',short)
  d.click('#compareForm button')
  d.wait_for_selector('#pairs table')
  print(d.locator('#score').inner_text())
@@ -193,6 +198,7 @@ connect()"""%("{uid:'"+user+"'}" if user else 'null'))
  a.uncheck('#publishList');a.click('#saveProfile')
  frame.locator('figure').first.wait_for(state='detached')
  frame.locator('#face[src^="data:image/svg"]').wait_for()
+ assert not d.evaluate("readPath('links/"+code+"')")
  print('revoked, custom PNG and preset OK')
 
 

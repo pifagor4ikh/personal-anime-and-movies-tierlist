@@ -94,7 +94,20 @@ export function profile(db, uid) {
       msg.textContent = 'Скопируй выделенный текст.'
     }
   }
-  el('copyLink').onclick = () => copy(link.href)
+  let shortURL, preparing
+  async function prepareLink() {
+    if (preparing || shortURL) return
+    preparing = true
+    try {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(uid)))
+      const code = Array.from(digest.slice(0,10), b => (b%36).toString(36)).join('')
+      if (!active || share.hidden) return
+      await update(ref(db), {['linkOwners/'+uid]:code, ['links/'+code]:uid})
+      if (active) shortURL = 'https://pmtier.web.app/' + code
+    } catch { /* The full profile URL remains available. */ }
+    finally { preparing = false }
+  }
+  el('copyLink').onclick = () => copy(shortURL || link.href)
   el('copyEmbed').onclick = () => {
     const frame = document.createElement('iframe')
     frame.title = 'Personal Media Tierlist'
@@ -118,6 +131,7 @@ export function profile(db, uid) {
     discover.disabled = !publish.checked
     discover.checked = publish.checked && !!data.searchable
     share.hidden = !publish.checked
+    if (publish.checked) prepareLink()
     manual.hidden = true
     save.disabled = false
   }, () => {msg.textContent = 'Профиль недоступен.'})
