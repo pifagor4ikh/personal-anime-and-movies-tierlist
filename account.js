@@ -3,7 +3,22 @@ const el = id => document.getElementById(id)
 const panel = el('accountPanel')
 const button = el('account')
 button.hidden = false
+const share = el('shareBoard')
+const hint = el('shareHint')
+panel.addEventListener('close', () => { hint.hidden = true })
 button.onclick = () => panel.showModal()
+share.onclick = () => {
+  if (!el('member').hidden && !el('shareTools').hidden && el('copyLink').onclick) {
+    el('copyLink').click()
+    return
+  }
+  hint.textContent = el('member').hidden
+    ? 'Чтобы поделиться, войди через Google. Для гостевых карточек выбери «Скопировать гостевой список» после входа.'
+    : 'Включи «Публичный профиль» и «Показывать мой тир-лист», затем сохрани профиль. Поиск по нику включать не обязательно.'
+  hint.hidden = false
+  panel.showModal()
+  panel.scrollTop = 0
+}
 el('login').disabled = true
 el('identity').textContent = 'Подключение к Google…'
 
@@ -38,11 +53,13 @@ async function connect() {
   el('logout').onclick = () => run(el('logout'), () => api.signOut(auth))
   const {setupCompare} = await import('./comparison.js?v=108')
   const compare = setupCompare(app)
-  const {switchList} = await import('./cloud.js?v=108')
+  const {switchList} = await import('./cloud.js?v=109')
   api.onAuthStateChanged(auth, user => {
     switchList(app, user).then(()=>compare(user)).catch(() => {
       el('accountError').textContent = 'Облако недоступно. Выйди, чтобы вернуться к гостевому списку.'
     })
+    share.hidden = false
+    hint.hidden = true
     button.textContent = user ? 'Профиль' : 'Войти'
     el('identity').textContent = user
       ? user.displayName || 'Аккаунт Google'

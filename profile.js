@@ -79,12 +79,18 @@ export function profile(db, uid) {
   async function copy(text) {
     try {
       await navigator.clipboard.writeText(text)
-      if(active)msg.textContent = 'Скопировано.'
+      if(!active)return
+      if(el('accountPanel').open)msg.textContent = 'Скопировано.'
+      else window.notify('Ссылка на тир-лист скопирована')
     } catch {
       if(!active)return
+      if(share.hidden)return
+      if(!el('accountPanel').open)el('accountPanel').showModal()
       manual.hidden = false
       manual.value = text
+      manual.focus()
       manual.select()
+      manual.scrollIntoView({block:'nearest'})
       msg.textContent = 'Скопируй выделенный текст.'
     }
   }
