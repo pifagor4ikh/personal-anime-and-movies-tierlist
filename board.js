@@ -9,6 +9,9 @@ const $ = (id) => document.getElementById(id),
   ],
   types = ['Все', 'Сериал', 'Аниме', 'Фильм']
 const paths = {
+  shot: 'M3 6h4l2-3h6l2 3h4v14H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  compare: 'M3 19V9m6 10V4m6 15v-7m6 7V7',
+  share: 'M8 11l8-5M8 13l8 5M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   plus: 'M12 4v16M4 12h16',
   close: 'M5 5l14 14M19 5L5 19',
   search: 'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
@@ -17,13 +20,16 @@ const paths = {
 }
 function icon(k) {
   return (
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
     paths[k] +
     '"/></svg>'
   )
 }
 for (let [id, k] of [
   ['create', 'plus'],
+  ['shareBoard','share'],
+  ['snapshot','shot'],
+  ['compare','compare'],
   ['searchBox', 'search'],
   ['openBackup', 'backup'],
 ])
@@ -32,31 +38,6 @@ document.querySelectorAll('.close').forEach((b) => {
   b.innerHTML = icon('close')
   b.onclick = () => b.closest('dialog').close()
 })
-for (let i = 0; i < 125; i++)
-  $('stars').insertAdjacentHTML(
-    'beforeend',
-    '<circle cx="' +
-      (450 + ((i * 97) % 670)) +
-      '" cy="' +
-      ((i * i * 13) % 107) +
-      '" r="' +
-      (0.35 + (i % 7) * 0.12) +
-      '" opacity=".65"/>',
-  )
-for (let i = 0; i < 55; i++) {
-  let x = i < 25 ? 475 + i * 9 : 986 + (i - 25) * 5,
-    s = 0.23 + ((i * 37) % 13) / 18 + Math.max(0, x - 1050) / 80
-  $('trees').insertAdjacentHTML(
-    'beforeend',
-    '<use href="#pine" transform="translate(' +
-      x +
-      ' ' +
-      ((i < 25 ? 110 + (x - 480) * 0.31 : 135 - (x - 986) * 0.32) - s * 54) +
-      ') scale(' +
-      s +
-      ')"/>',
-  )
-}
 grades.forEach(([g, label]) => $('tier').add(new Option(g + ' · ' + label, g)))
 let items = [],
   filter = 0,
@@ -118,6 +99,7 @@ function stats() {
   types.forEach((type, i) => {
     const b = $('tabs').children[i]
     b.querySelector('small').textContent = counts[i]
+    b.setAttribute('aria-pressed',String(i===filter))
     b.className = i === filter ? 'active' : ''
   })
 }
@@ -203,16 +185,14 @@ function draw(g) {
       (pad + Math.max(0, lastRow + 1 - after) * stride) + 'px'
   } else if (lane.style.paddingBlock) lane.style.paddingBlock = ''
   const visible = list.slice(start, end)
-  const atEnd = end === list.length
   const previousCards = rows[g].visible
   if (
-    previousCards && rows[g].atEnd === atEnd &&
+    previousCards &&
     previousCards.length === visible.length &&
     visible.every((a, i) => previousCards[i] === a)
   )
     return
   rows[g].visible = visible
-  rows[g].atEnd = atEnd
   lane.querySelectorAll('img').forEach((img) => watcher.unobserve(img))
   lane.replaceChildren()
   for (const a of visible) {
@@ -240,13 +220,6 @@ function draw(g) {
     b.onclick = () => edit(g, a)
     bindGestures(b, a)
   }
-  if (!atEnd) return
-  const add = document.createElement('button')
-  add.className = 'add'
-  add.title = 'Добавить в ' + g
-  add.innerHTML = icon('plus')
-  add.onclick = () => edit(g)
-  lane.append(add)
 }
 function build() {
   types.forEach((type, i) => {
@@ -269,7 +242,18 @@ function build() {
       '</b><span>' +
       label +
       '</span></div><div class="group"><div class="lane"></div></div><span class="count"></span>'
-    rows[g] = { lane: row.querySelector('.lane'), count: row.lastChild }
+    const count = row.lastChild
+    const rail = document.createElement('div')
+    rail.className = 'rail'
+    const add = document.createElement('button')
+    add.className = 'add'
+    add.title = 'Добавить в ' + g
+    add.setAttribute('aria-label', add.title)
+    add.innerHTML = icon('plus')
+    add.onclick = () => edit(g)
+    rail.append(count,add)
+    row.append(rail)
+    rows[g] = { lane: row.querySelector('.lane'), count }
     row.ondragover = (e) => {
       if (!drag) return
       e.preventDefault()
@@ -448,3 +432,27 @@ $('query').oninput = () => {
   searchTimer = setTimeout(render, 120)
 }
 $('create').onclick = () => edit('S')
+
+function setupMotion() {
+  const scene = document.querySelector('.panorama')
+  const button = $('motion')
+  const media = matchMedia('(prefers-reduced-motion: reduce)')
+  let paused = media.matches
+  try { paused ||= localStorage.getItem('pause-scenery') === 'yes' } catch {}
+  function update(initial) {
+    scene.classList.toggle('still', paused && initial)
+    scene.classList.toggle('paused', paused)
+    button.title = paused ? 'Включить движение фона' : 'Остановить фон'
+    button.setAttribute('aria-label', button.title)
+    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="' +
+      (paused ? 'M5 3l12 7-12 7z' : 'M5 3h3v14H5zM12 3h3v14h-3z') + '"/></svg>'
+  }
+  update(true)
+  button.onclick = () => {
+    paused = !paused
+    update(false)
+    try { localStorage.setItem('pause-scenery', paused ? 'yes' : 'no') } catch {}
+  }
+  media.onchange = () => { if (media.matches) { paused = true; update(true) } }
+}
+setupMotion()
