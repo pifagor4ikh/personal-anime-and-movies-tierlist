@@ -662,12 +662,22 @@ button:disabled {
 #comparison {
   width: min(580px, 95%);
 }
+.friends {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.friends button { margin-bottom: 12px; font-size: 13px; padding: 8px 12px; }
+#shareBoard { gap: 7px; color: #ceffa1; background: #c1fa8310; border-color: #c1fa8345; }
+#shareBoard:hover { background: #c1fa8320; }
+#shareHint { color: #ceffa1; line-height: 1.45; }
+@media (max-width: 360px) {
+  .friends button { padding: 7px; font-size: 12px; }
+}
 #compare {
   background: transparent;
   color: #c9c3e6;
-  padding: 6px 12px;
-  font-size: 13px;
-  margin: 0 0 12px auto;
 }
 #score {
   font-weight: 600;
