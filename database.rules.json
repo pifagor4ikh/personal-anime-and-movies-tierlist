@@ -1,5 +1,17 @@
 {
   "rules": {
+    "linkOwners": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && (!data.exists() || data.val() === newData.val())",
+        ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{10}$/)"
+      }
+    },
+    "links": {
+      "$code": {
+        ".read": "data.isString() && root.child('users').child(data.val()).child('profile').child('visible').val() === true && root.child('users').child(data.val()).child('profile').child('shared').val() === true",
+        ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid) && newData.parent().parent().child('linkOwners').child(auth.uid).val() === $code && root.child('users').child(auth.uid).child('profile').child('shared').val() === true"
+      }
+    },
     "nicknames": {
       ".indexOn": ".value",
       ".read": "query.orderByValue === true && query.equalTo !== null && query.limitToFirst !== null && query.limitToFirst <= 12",

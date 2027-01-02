@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personal Media Tierlist</title>
+<meta name="referrer" content="no-referrer">
+<style>body{margin:12vh auto;width:min(90%,560px);background:#101017;color:#f7f5ff;font:18px system-ui}a{color:#d1bbff}</style>
+<h1>Personal Media Tierlist</h1>
+<p role="status">Открываем тир-лист…</p>
+<a href="https://pifagor4ikh.github.io/personal-anime-and-movies-tierlist/">На главную</a>
+<script>
+const home=document.querySelector('a').href
+const code=location.pathname.split('/')[1]
+async function openList(){
+  if(!code) return location.replace(home)
+  if(!/^[a-z0-9]{10}$/.test(code)) throw Error()
+  const response=await fetch('https://personal-media-tierlist-default-rtdb.europe-west1.firebasedatabase.app/links/'+code+'.json',{cache:'no-store'})
+  if(!response.ok) throw Error()
+  const id=await response.json()
+  if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(id))throw Error()
+  location.replace(home+'profile.html?id='+encodeURIComponent(id))
+}
+openList().catch(()=>document.querySelector('p').textContent='Список закрыт или ссылка недоступна.')
+</script></html>

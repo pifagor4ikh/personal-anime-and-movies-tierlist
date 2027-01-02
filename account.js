@@ -51,9 +51,9 @@ async function connect() {
   el('login').onclick = () => run(el('login'), () =>
     api.signInWithPopup(auth, new api.GoogleAuthProvider()))
   el('logout').onclick = () => run(el('logout'), () => api.signOut(auth))
-  const {setupCompare} = await import('./comparison.js?v=108')
+  const {setupCompare} = await import('./comparison.js?v=110')
   const compare = setupCompare(app)
-  const {switchList} = await import('./cloud.js?v=109')
+  const {switchList} = await import('./cloud.js?v=110')
   api.onAuthStateChanged(auth, user => {
     switchList(app, user).then(()=>compare(user)).catch(() => {
       el('accountError').textContent = 'Облако недоступно. Выйди, чтобы вернуться к гостевому списку.'

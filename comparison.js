@@ -36,6 +36,16 @@ export function setupCompare(app) {
       score.textContent = 'Проверь ссылку на профиль.'
       return
     }
+    if (url.origin === 'https://pmtier.web.app' && /^\/[a-z0-9]{10}\/?$/.test(url.pathname)) {
+      try {
+        const id = (await get(ref(db,'links/'+url.pathname.split('/')[1]))).val()
+        if (!valid(id)) throw Error()
+        if (turn === run) await compare(id, turn)
+      } catch {
+        if (turn === run) score.textContent = 'Список скрыт или ссылка недоступна.'
+      }
+      return
+    }
     const uid = url.searchParams.get('id')
     if (url.origin !== base.origin || url.pathname !== base.pathname || !valid(uid)) {
       score.textContent = 'Нужна ссылка на профиль с этого сайта.'
