@@ -1,8 +1,9 @@
 ﻿<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Personal Media Tierlist</title>
-<link rel="stylesheet" href="./board.css?v=109">
-<header><div class="line logo"><svg viewBox="0 0 36 36" fill="#c1fa83"><path d="M2 5Q2 1 6 3L30 15Q35 18 30 21L6 33Q2 35 2 31V24L15 18 2 12Z"/><path d="M2 15L9 18 2 21Z"/></svg>Personal Media Tierlist</div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
+<link rel="stylesheet" href="./board.css?v=111">
+<a href="#board" class="skip">К списку</a>
+<header><div class="line logo"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#c6ff92"/><path fill="#1b2520" d="M10 8l17 10-17 10v-6l8-4-8-4z"/></svg>Personal Media<span>Tierlist</span></div><div class="status" id="status"></div><button id="openBackup" aria-label="Резервная копия" title="Резервная копия">Резервная копия</button><button id="account" hidden>Войти</button></header>
 <dialog id="accountPanel">
  <div class="line"><h2>Аккаунт</h2><button class="close" aria-label="Закрыть"></button></div>
  <p id="shareHint" hidden role="status"></p>
@@ -40,25 +41,24 @@
  </div>
  <p id="accountError" role="alert" class="danger"></p>
 </dialog>
-<main><section class="hero">
-<svg viewBox="0 0 1120 170" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-<defs>
-<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#292752"/><stop offset=".48" stop-color="#7061ac"/><stop offset=".84" stop-color="#e89bb6"/><stop offset="1" stop-color="#ffa48d"/></linearGradient>
-<radialGradient id="glow"><stop stop-color="#fff5ce" stop-opacity=".7"/><stop offset="1" stop-color="#ffe4ea" stop-opacity="0"/></radialGradient>
-<path id="pine" d="M0 0L-5 18 -2 17 -9 31 -4 29 -13 46 -6 43 -17 61 -2 57 -2 68 2 68 2 57 17 61 6 43 13 46 4 29 9 31 2 17 5 18Z"/>
-</defs><rect width="1120" height="170" fill="url(#sky)"/><g id="stars" fill="#fff"/><circle cx="850" cy="82" r="115" fill="url(#glow)"/><circle cx="850" cy="82" r="49" fill="#fff2d6"/>
-<path fill="#fff" opacity=".8" d="M600 68L733 12 604 69ZM963 42l66-30-63 30Z"/>
-<path fill="#ffdbdc" opacity=".48" d="M697 93l59-5 14-4 42 1 27 4 44 2ZM861 74l62-5 20-5 58 6Z"/>
-<path fill="#79659c" d="M380 170L621 73 736 126 795 100 863 123 982 71 1120 132V170"/>
-<path fill="#514577" d="M420 170L570 70 650 104 690 95 808 152 924 109 948 113 1060 52 1120 90V170"/>
-<path fill="#312e54" d="M450 170L550 79 701 129 736 128 867 170M745 170L933 133 1022 94 1120 81V170"/>
-<g fill="#16172d"><g id="trees"/><path d="M790 170L857 144 900 138 919 132 971 134 1070 97 1120 78V170M0 80L400 110 750 170H0Z"/>
-<path d="M923 136Q915 123 924 109L923 98 930 103 937 103 943 97 942 111Q951 124 944 137Z"/><path d="M940 132Q952 138 962 128T975 124" stroke="#16172d" fill="none" stroke-width="4" stroke-linecap="round"/></g></svg>
-<h1>Мой тир-лист</h1><p><strong>Фильмы, сериалы и аниме</strong></p><p><span id="mode">Гостевой список хранится в этом браузере.</span></p></section>
+<main>
+<section class="hero">
+<div class="panorama" aria-hidden="true"><img class="sky" src="./art/sky.svg" alt=""><img class="stars" src="./art/stars.svg" alt=""><img class="clouds" src="./art/clouds.svg" alt=""><img class="city" src="./art/city.svg" alt=""><img class="train" src="./art/train.svg" alt=""><img class="wires" src="./art/wires.svg" alt=""><i class="meteor"></i><i class="meteor second"></i></div>
+<button id="motion" type="button" aria-label="Остановить фон"></button>
+<h1>Мой тир-лист</h1>
+<p id="mode">Гостевой список хранится в этом браузере.</p>
+<div class="friends">
+<button hidden id="shareBoard" type="button">Поделиться</button>
+<button id="snapshot" type="button" title="Сохранить или отправить изображение">Снимок</button>
+<button hidden id="compare" aria-label="Сравнить с другом" title="Сравнить с другом">Сравнить с другом</button>
+</div></section>
 <div class="bar"><div class="tabs" id="tabs"></div><div class="search" id="searchBox"><input id="query" type="search" placeholder="Поиск по названию" aria-label="Поиск по названию"></div><button class="primary" id="create">Добавить</button></div>
-<div class="friends"><button hidden id="compare">Сравнить с другом</button>
- <button hidden id="shareBoard" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Поделиться</button>
-</div>
+<dialog id="capture" aria-labelledby="pictureTitle">
+ <div class="line"><h2 id="pictureTitle">Снимок тир-листа</h2><button class="close" aria-label="Закрыть"></button></div>
+ <p id="shotStatus" role="status"></p>
+ <div id="shotView"></div>
+ <div id="shotTools"></div>
+</dialog>
 <dialog id="comparison">
  <div class="line"><h2>Сравнение оценок</h2><button class="close" aria-label="Закрыть"></button></div>
  <form id="compareForm">
@@ -69,7 +69,7 @@
  <p id="score" role="status"></p>
  <div id="pairs"></div>
 </dialog>
-<div id="board"></div><footer><div id="usage" title="Оценка размера названий, идентификаторов и изображений без служебных данных браузера"></div>Нажми на карточку для правки. На телефоне удерживай для меню. Для удаления перетащи на крестик или нажми правой кнопкой.</footer></main>
+<div id="board" tabindex="-1"></div><footer><div id="usage" title="Оценка размера названий, идентификаторов и изображений без служебных данных браузера"></div>Нажми на карточку для правки. На телефоне удерживай для меню. Для удаления перетащи на крестик или нажми правой кнопкой.</footer></main>
 <dialog id="editor"><form id="form"><div class="line"><h2 id="heading"></h2><button class="close" type="button" aria-label="Закрыть"></button></div>
 <label>Название<input id="nameField" required maxlength="512" placeholder="Например, Атака титанов" autofocus></label>
 <div class="line"><label id="kindField" hidden>Тип<select id="kind"><option value="Без типа">Авто</option><option>Сериал</option><option>Аниме</option><option>Фильм</option></select></label><label>Тир<select id="tier"></select></label></div>
@@ -92,8 +92,9 @@
 <div id="edges" hidden aria-hidden="true"><div class="trash"></div><div class="trash"></div></div>
 <div id="undos" aria-live="polite"></div>
 <div id="notice" role="status" hidden></div>
-<script src="./board.js?v=108"></script>
+<script src="./board.js?v=111"></script>
 <script src="./gestures.js?v=103"></script>
 <script src="./editor.js?v=108"></script>
-<script src="./storage.js?v=108"></script>
+<script src="./snapshot.js?v=111"></script>
+<script src="./storage.js?v=111"></script>
 <script src="./backup.js?v=108"></script><script type="module" src="./account.js?v=110"></script></html>

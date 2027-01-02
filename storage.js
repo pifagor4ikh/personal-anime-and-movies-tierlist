@@ -81,6 +81,8 @@ window.tierApp = {
     ready = false
     clearTimeout(searchTimer)
     clearTimeout(timer)
+    $('capture').close()
+    clearSnapshot()
     clearUndos()
     cancelGesture()
     $('actions').close()
